@@ -1,0 +1,26 @@
+# data (not committed; splits CSVs in data/splits ARE committed)
+DATASET/
+EXTERNAL/
+data/images/
+description.txt
+# secrets / envs
+.env
+.env.*
+!.env.example
+venv/
+.venv/
+node_modules/
+__pycache__/
+*.pyc
+.next/
+# model weights (large ones); small exported weights may be force-added
+*.pt
+*.pth
+*.onnx
+*.ckpt
+!model/exported/*.torchscript.pt
+# misc
+*.db
+.ipynb_checkpoints/
+.DS_Store
+.claude/

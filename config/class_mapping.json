@@ -1,0 +1,13 @@
+{
+  "mapping": {
+    "O": "ORGANIC",
+    "R": "RECYCLABLE",
+    "trash": "NON_RECYCLABLE"
+  },
+  "categories": ["ORGANIC", "RECYCLABLE", "NON_RECYCLABLE"],
+  "sources": {
+    "O": "DATASET/TRAIN|TEST/O (Waste Classification dataset)",
+    "R": "DATASET/TRAIN|TEST/R (Waste Classification dataset)",
+    "trash": "EXTERNAL/garbage12/trash (Kaggle Garbage Classification, 12 classes; only the 'trash' class is used)"
+  }
+}
