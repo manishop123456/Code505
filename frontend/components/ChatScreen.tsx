@@ -40,8 +40,8 @@ export default function ChatScreen({ msgs, setMsgs, getSessionId, scan, notify }
   return (
     <div className="flex min-h-[calc(100dvh-9.5rem)] flex-col md:min-h-[calc(100dvh-6rem)]">
       <header className="mb-4">
-        <h1 className="text-2xl font-semibold tracking-tight">Assistant</h1>
-        <p className="mt-1 text-sm text-muted">
+        <h1 className="serif text-4xl font-medium leading-none md:text-5xl">Ask the <em className="hl">assistant</em></h1>
+        <p className="mt-3 text-sm text-muted">
           {scan ? "I know about your last scanned item." : "Ask how to dispose of something in Mumbai. I only answer from the rules I have."}
         </p>
       </header>
@@ -56,7 +56,7 @@ export default function ChatScreen({ msgs, setMsgs, getSessionId, scan, notify }
         )}
         {msgs.map((m, i) => (
           <div key={i} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
-            <div className={`max-w-[85%] whitespace-pre-wrap rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${m.role === "user" ? "bg-[#6FBF73] text-[#0B1410]" : "border border-border bg-surface"}`}>
+            <div className={`max-w-[85%] whitespace-pre-wrap rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${m.role === "user" ? "bg-[#6FBF73] text-[#060706]" : "border border-border bg-surface"}`}>
               {m.imageUrl && <img src={m.imageUrl} alt="Scanned item" className="mb-2 h-32 w-full rounded-xl object-cover" />}
               {m.text}
             </div>
@@ -73,7 +73,7 @@ export default function ChatScreen({ msgs, setMsgs, getSessionId, scan, notify }
       <form onSubmit={(e) => { e.preventDefault(); send(text); }} className="sticky bottom-0 -mx-4 mt-4 flex gap-2 bg-background px-4 pb-1 pt-2 md:mx-0 md:px-0">
         <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Ask about an item or your impact…" maxLength={500}
           className="min-w-0 flex-1 rounded-2xl border border-border bg-surface px-4 py-3 text-sm outline-none placeholder:text-muted focus:border-muted" />
-        <button type="submit" disabled={busy || !text.trim()} className="rounded-2xl bg-[#6FBF73] px-5 font-semibold text-[#0B1410] disabled:opacity-40">Send</button>
+        <button type="submit" disabled={busy || !text.trim()} className="rounded-2xl bg-[#6FBF73] px-5 font-semibold text-[#060706] disabled:opacity-40">Send</button>
       </form>
     </div>
   );

@@ -42,8 +42,8 @@ export default function ImpactScreen({ notify, onScan }: { notify: (k: "ok" | "e
     <div className="space-y-5">
       <header className="flex items-start justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Your impact</h1>
-          <p className="mt-1 text-sm text-muted">{m.total_items} item{m.total_items === 1 ? "" : "s"} logged</p>
+          <h1 className="serif text-4xl font-medium leading-none md:text-5xl">Your <em className="hl">impact</em></h1>
+          <p className="mt-3 text-sm text-muted">{m.total_items} item{m.total_items === 1 ? "" : "s"} logged</p>
         </div>
         <button onClick={() => { setLoading(true); load(); }} disabled={loading} className="rounded-xl border border-border px-3 py-1.5 text-sm disabled:opacity-50">{loading ? "…" : "Refresh"}</button>
       </header>
@@ -52,13 +52,13 @@ export default function ImpactScreen({ notify, onScan }: { notify: (k: "ok" | "e
         <div className="rounded-3xl border border-dashed border-border bg-surface p-8 text-center">
           <p className="font-semibold">Nothing logged yet</p>
           <p className="mt-1 text-sm text-muted">Scan an item and tap “Confirm & log” to start tracking.</p>
-          <button onClick={onScan} className="mt-4 rounded-2xl bg-[#6FBF73] px-5 py-2.5 font-semibold text-[#0B1410]">Scan an item</button>
+          <button onClick={onScan} className="mt-4 rounded-2xl bg-[#6FBF73] px-5 py-2.5 font-semibold text-[#060706]">Scan an item</button>
         </div>
       ) : (
         <>
           <section className="rounded-3xl border border-border bg-surface p-6">
-            <p className="text-xs uppercase tracking-wider text-muted">Diversion rate</p>
-            <p className="text-6xl font-semibold tracking-tight text-[#6FBF73]">{pct}%</p>
+            <p className="eyebrow">Diversion rate</p>
+            <p className="serif text-8xl font-medium italic leading-none text-[#6FBF73]">{pct}%</p>
             <p className="mt-2 text-sm text-muted">Share of your logged items that were organic or recyclable instead of going to the non-recyclable bin.</p>
           </section>
 
@@ -72,23 +72,23 @@ export default function ImpactScreen({ notify, onScan }: { notify: (k: "ok" | "e
           </section>
 
           <section className="rounded-3xl border border-border bg-surface p-5">
-            <p className="text-xs uppercase tracking-wider text-muted">Estimated CO₂ saved</p>
+            <p className="eyebrow">Estimated CO₂ saved</p>
             <p className="mt-1 flex flex-wrap items-baseline gap-2">
-              <span className="text-4xl font-semibold">{m.co2_saved_kg_estimate.toFixed(2)} kg</span>
+              <span className="serif text-5xl font-medium italic">{m.co2_saved_kg_estimate.toFixed(2)} kg</span>
               <span className="rounded-full border border-border px-2 py-0.5 text-xs" style={{ color: NEUTRAL }}>(estimate)</span>
             </p>
             <p className="mt-2 text-xs text-muted">{m.co2_note}</p>
           </section>
 
           <section className="rounded-3xl border border-border bg-surface p-5">
-            <p className="text-xs uppercase tracking-wider text-muted">Items by category</p>
+            <p className="eyebrow">Items by category</p>
             <div className="h-56">
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
-                  <Pie data={chart.filter((d) => d.value > 0)} dataKey="value" nameKey="name" innerRadius="60%" outerRadius="90%" paddingAngle={2} stroke="none">
+                  <Pie isAnimationActive={false} data={chart.filter((d) => d.value > 0)} dataKey="value" nameKey="name" innerRadius="60%" outerRadius="90%" paddingAngle={2} stroke="none">
                     {chart.filter((d) => d.value > 0).map((d) => <Cell key={d.name} fill={d.color} />)}
                   </Pie>
-                  <Tooltip contentStyle={{ background: "#121d17", border: "1px solid #25382d", borderRadius: 12, color: "#eef2ee" }} itemStyle={{ color: "#eef2ee" }} />
+                  <Tooltip contentStyle={{ background: "#0c0f0d", border: "1px solid #1f2722", borderRadius: 12, color: "#eef2ee" }} itemStyle={{ color: "#eef2ee" }} />
                 </PieChart>
               </ResponsiveContainer>
             </div>

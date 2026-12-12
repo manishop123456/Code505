@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   description: "Scan an item, learn how to dispose of it in Mumbai, and track your diversion impact.",
 };
 
-export const viewport: Viewport = { themeColor: "#0B1410", width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { themeColor: "#060706", width: "device-width", initialScale: 1 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
