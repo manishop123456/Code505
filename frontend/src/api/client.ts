@@ -414,3 +414,24 @@ export async function getGlobalStatistics(): Promise<GlobalStatisticsResponse> {
 
 export { getDeviceId, API_BASE_URL };
 export * from './types';
+
+export interface RuleLookup {
+  found: boolean;
+  item?: string;
+  category?: WasteStreamCategory;
+  bin?: string;
+  needs_verification?: boolean;
+}
+
+/** GET /rules?item=... (single lookup; used by the landing page item cards) */
+export async function lookupRule(item: string): Promise<RuleLookup> {
+  const r = await requestJson<Record<string, unknown>>(`/rules?item=${encodeURIComponent(item)}`, {}, 5000);
+  if (r.found !== true) return { found: false };
+  return {
+    found: true,
+    item: String(r.item ?? ''),
+    category: fromApiCategory(r.category),
+    bin: String(r.bin ?? ''),
+    needs_verification: Boolean(r.needs_verification),
+  };
+}

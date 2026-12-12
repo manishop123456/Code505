@@ -6,6 +6,7 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
+    build: { chunkSizeWarningLimit: 1000 }, // the 3D scene chunk is lazy-loaded after first paint
     plugins: [
       react(),
       tailwindcss(),

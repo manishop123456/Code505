@@ -73,3 +73,34 @@ body {
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(255, 255, 255, 0.32);
 }
+
+/* ---- Landing (Doomsday Protocol) ---- */
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+.lenis.lenis-stopped { overflow: hidden; }
+.lp-cursor, .lp-cursor a, .lp-cursor button, .lp-cursor canvas { cursor: none; }
+.font-mono { font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace; }
+
+@keyframes lp-glitch-kf {
+  0% { transform: translate(0,0); filter: none; }
+  20% { transform: translate(-6px, 2px); filter: hue-rotate(40deg) contrast(1.4); }
+  40% { transform: translate(5px, -3px); }
+  60% { transform: translate(-3px, 0); filter: hue-rotate(-40deg); }
+  100% { transform: translate(0,0); filter: none; }
+}
+.lp-glitch { animation: lp-glitch-kf 0.38s steps(2) 1; }
+
+@keyframes lp-flash-kf {
+  0% { opacity: 0; }
+  15% { opacity: 1; }
+  100% { opacity: 0; }
+}
+.lp-glitch-layer { opacity: 0; mix-blend-mode: screen;
+  background:
+    repeating-linear-gradient(0deg, rgba(229,50,45,.10) 0 2px, transparent 2px 6px),
+    linear-gradient(90deg, rgba(79,168,216,.12), transparent 30%, rgba(229,50,45,.12) 70%, transparent); }
+.lp-glitch-flash { animation: lp-flash-kf 0.2s linear 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-glitch, .lp-glitch-flash { animation: none; }
+}

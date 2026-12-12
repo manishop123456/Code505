@@ -3,11 +3,12 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useCallback, useEffect, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { MotionConfig } from 'motion/react';
-import { HeroSection } from './components/HeroSection';
-import { ProjectScrollShowcase } from './components/ProjectScrollShowcase';
-import { DashboardApp } from './dashboard/DashboardApp';
+const LandingPage = lazy(() => import('./landing/LandingPage'));
+const DashboardApp = lazy(() =>
+  import('./dashboard/DashboardApp').then((m) => ({ default: m.DashboardApp }))
+);
 import { DashboardSection } from './dashboard/types';
 
 type AppRoute =
@@ -73,30 +74,19 @@ export function App() {
     navigateToPath('/');
   }, [navigateToPath]);
 
-  const scrollToLandingSection = useCallback((id: string) => {
-    const el = document.getElementById(id);
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  }, []);
-
   return (
     <MotionConfig reducedMotion="user">
-      {route.view === 'dashboard' ? (
-        <DashboardApp
-          section={route.section}
-          onNavigateSection={navigateToDashboard}
-          onReturnToLanding={returnToLanding}
-        />
-      ) : (
-        <div id="top" className="min-h-screen bg-black text-white font-sans">
-          <HeroSection
-            onStartChat={() => navigateToDashboard('assistant')}
-            onExploreNow={() => scrollToLandingSection('story')}
+      <Suspense fallback={<div className="min-h-screen bg-black" />}>
+        {route.view === 'dashboard' ? (
+          <DashboardApp
+            section={route.section}
+            onNavigateSection={navigateToDashboard}
+            onReturnToLanding={returnToLanding}
           />
-          <ProjectScrollShowcase onOpenDashboard={navigateToDashboard} />
-        </div>
-      )}
+        ) : (
+          <LandingPage onEnterApp={(section = 'overview') => navigateToDashboard(section)} />
+        )}
+      </Suspense>
     </MotionConfig>
   );
 }
