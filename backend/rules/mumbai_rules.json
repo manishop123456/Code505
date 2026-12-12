@@ -1,0 +1,824 @@
+{
+  "city": "Mumbai",
+  "jurisdiction": "Brihanmumbai Municipal Corporation (BMC), India",
+  "framework": "Solid Waste Management Rules, 2016 (MoEFCC, Govt of India) - source-segregation into wet / dry / domestic hazardous waste",
+  "disclaimer": "Prototype knowledge base. Items with needs_verification=true are NOT confirmed official BMC rules; the agent must say so.",
+  "rules": [
+    {
+      "id": "generic_organic",
+      "item": "Organic / food waste (general)",
+      "category": "ORGANIC",
+      "bin": "wet",
+      "aliases": [
+        "organic",
+        "wet waste",
+        "food",
+        "kitchen waste"
+      ],
+      "prep_steps": [
+        "Drain excess liquid",
+        "Put loose in the wet-waste bin, or in a compostable/paper bag"
+      ],
+      "do": [
+        "Keep wet waste separate from dry waste",
+        "Use it for home composting if you can"
+      ],
+      "dont": [
+        "Don't put plastic bags or wrappers in with wet waste"
+      ],
+      "source": "Solid Waste Management Rules, 2016 (MoEFCC, Govt of India) - source-segregation into wet / dry / domestic hazardous waste",
+      "bin_source": "Solid Waste Management Rules, 2016 (MoEFCC, Govt of India) - source-segregation into wet / dry / domestic hazardous waste",
+      "needs_verification": false,
+      "verification_notes": "Bin assignment follows the SWM Rules 2016 wet-waste stream. Mumbai bin colour not stated here (needs verification)."
+    },
+    {
+      "id": "generic_recyclable",
+      "item": "Recyclable dry waste (general)",
+      "category": "RECYCLABLE",
+      "bin": "dry",
+      "aliases": [
+        "recyclable",
+        "dry waste",
+        "dry"
+      ],
+      "prep_steps": [
+        "Empty the item",
+        "Rinse off food residue",
+        "Let it dry",
+        "Put in the dry-waste bin"
+      ],
+      "do": [
+        "Keep dry waste clean and dry"
+      ],
+      "dont": [
+        "Don't mix with wet waste - food contamination makes recyclables unusable"
+      ],
+      "source": "General best practice for dry-waste handling; NOT quoted from an official BMC document",
+      "bin_source": "Solid Waste Management Rules, 2016 (MoEFCC, Govt of India) - source-segregation into wet / dry / domestic hazardous waste",
+      "needs_verification": true,
+      "verification_notes": "Prep steps are general practice; confirm against current BMC guidance before presenting as official."
+    },
+    {
+      "id": "generic_non_recyclable",
+      "item": "Non-recyclable waste (general)",
+      "category": "NON_RECYCLABLE",
+      "bin": "dry",
+      "aliases": [
+        "non recyclable",
+        "non-recyclable",
+        "reject",
+        "rejects",
+        "trash",
+        "garbage"
+      ],
+      "prep_steps": [
+        "Check whether it is sanitary, hazardous or e-waste first (those have separate rules)",
+        "Otherwise put in the dry/reject bin"
+      ],
+      "do": [
+        "Reduce use of such items where you can"
+      ],
+      "dont": [
+        "Don't burn it",
+        "Don't put it in the wet-waste bin"
+      ],
+      "source": "General best practice for dry-waste handling; NOT quoted from an official BMC document",
+      "bin_source": "Solid Waste Management Rules, 2016 (MoEFCC, Govt of India) - source-segregation into wet / dry / domestic hazardous waste",
+      "needs_verification": true,
+      "verification_notes": "SWM Rules 2016 group all non-biodegradable dry waste together; whether Mumbai wants a separate reject bin is NOT confirmed here."
+    },
+    {
+      "id": "food_waste",
+      "item": "Cooked food / leftovers",
+      "category": "ORGANIC",
+      "bin": "wet",
+      "aliases": [
+        "leftovers",
+        "cooked food",
+        "rice",
+        "roti",
+        "dal",
+        "curry",
+        "bread",
+        "banana",
+        "apple",
+        "fruit",
+        "vegetable"
+      ],
+      "prep_steps": [
+        "Drain liquids",
+        "Put in wet-waste bin"
+      ],
+      "do": [
+        "Compost at home if possible"
+      ],
+      "dont": [
+        "Don't include packaging"
+      ],
+      "source": "Solid Waste Management Rules, 2016 (MoEFCC, Govt of India) - source-segregation into wet / dry / domestic hazardous waste",
+      "bin_source": "Solid Waste Management Rules, 2016 (MoEFCC, Govt of India) - source-segregation into wet / dry / domestic hazardous waste",
+      "needs_verification": false,
+      "verification_notes": "Prep steps are general practice; confirm against current BMC guidance before presenting as official."
+    },
+    {
+      "id": "fruit_veg_peels",
+      "item": "Fruit & vegetable peels / scraps",
+      "category": "ORGANIC",
+      "bin": "wet",
+      "aliases": [
+        "peels",
+        "peel",
+        "vegetable scraps",
+        "fruit scraps",
+        "banana peel",
+        "onion skin"
+      ],
+      "prep_steps": [
+        "Put in wet-waste bin"
+      ],
+      "do": [
+        "Good for home composting"
+      ],
+      "dont": [
+        "Don't wrap in plastic bags"
+      ],
+      "source": "Solid Waste Management Rules, 2016 (MoEFCC, Govt of India) - source-segregation into wet / dry / domestic hazardous waste",
+      "bin_source": "Solid Waste Management Rules, 2016 (MoEFCC, Govt of India) - source-segregation into wet / dry / domestic hazardous waste",
+      "needs_verification": false,
+      "verification_notes": "Prep steps are general practice; confirm against current BMC guidance before presenting as official."
+    },
+    {
+      "id": "tea_coffee_grounds",
+      "item": "Tea leaves / coffee grounds",
+      "category": "ORGANIC",
+      "bin": "wet",
+      "aliases": [
+        "tea leaves",
+        "coffee grounds",
+        "tea bag"
+      ],
+      "prep_steps": [
+        "Squeeze out water",
+        "Put in wet-waste bin"
+      ],
+      "do": [],
+      "dont": [
+        "Many tea bags contain plastic - check before composting"
+      ],
+      "source": "General best practice for dry-waste handling; NOT quoted from an official BMC document",
+      "bin_source": "Solid Waste Management Rules, 2016 (MoEFCC, Govt of India) - source-segregation into wet / dry / domestic hazardous waste",
+      "needs_verification": true,
+      "verification_notes": "Tea-bag plastic content varies by brand; not confirmed."
+    },
+    {
+      "id": "garden_waste",
+      "item": "Garden waste / leaves / flowers",
+      "category": "ORGANIC",
+      "bin": "wet",
+      "aliases": [
+        "leaves",
+        "garden waste",
+        "flowers",
+        "puja flowers",
+        "grass",
+        "twigs"
+      ],
+      "prep_steps": [
+        "Remove ribbons, plastic and wires",
+        "Put in wet-waste bin or compost"
+      ],
+      "do": [],
+      "dont": [
+        "Don't burn leaves"
+      ],
+      "source": "Solid Waste Management Rules, 2016 (MoEFCC, Govt of India) - source-segregation into wet / dry / domestic hazardous waste",
+      "bin_source": "Solid Waste Management Rules, 2016 (MoEFCC, Govt of India) - source-segregation into wet / dry / domestic hazardous waste",
+      "needs_verification": false,
+      "verification_notes": "Society-level arrangements for large garden waste/puja flowers may differ; unverified."
+    },
+    {
+      "id": "eggshell_bones",
+      "item": "Eggshells / bones",
+      "category": "ORGANIC",
+      "bin": "wet",
+      "aliases": [
+        "eggshell",
+        "egg shell",
+        "bones",
+        "chicken bones",
+        "fish bones"
+      ],
+      "prep_steps": [
+        "Put in wet-waste bin"
+      ],
+      "do": [],
+      "dont": [
+        "Bones don't compost well at home"
+      ],
+      "source": "General best practice for dry-waste handling; NOT quoted from an official BMC document",
+      "bin_source": "Solid Waste Management Rules, 2016 (MoEFCC, Govt of India) - source-segregation into wet / dry / domestic hazardous waste",
+      "needs_verification": true,
+      "verification_notes": "Handling of bones/meat waste varies; confirm with BMC."
+    },
+    {
+      "id": "paper",
+      "item": "Paper / notebooks / office paper",
+      "category": "RECYCLABLE",
+      "bin": "dry",
+      "aliases": [
+        "paper",
+        "notebook",
+        "magazine",
+        "office paper",
+        "envelope",
+        "book"
+      ],
+      "prep_steps": [
+        "Keep dry",
+        "Remove plastic covers, spiral binding if easy"
+      ],
+      "do": [
+        "Stack neatly",
+        "Hand to your recycler / kabadiwala"
+      ],
+      "dont": [
+        "Don't recycle wet or greasy paper",
+        "Don't mix with food waste"
+      ],
+      "source": "General best practice for dry-waste handling; NOT quoted from an official BMC document",
+      "bin_source": "Solid Waste Management Rules, 2016 (MoEFCC, Govt of India) - source-segregation into wet / dry / domestic hazardous waste",
+      "needs_verification": true,
+      "verification_notes": "Prep steps are general practice; confirm against current BMC guidance before presenting as official."
+    },
+    {
+      "id": "newspaper",
+      "item": "Newspaper",
+      "category": "RECYCLABLE",
+      "bin": "dry",
+      "aliases": [
+        "newspaper",
+        "newsprint"
+      ],
+      "prep_steps": [
+        "Keep dry",
+        "Bundle together"
+      ],
+      "do": [
+        "Sell to kabadiwala / recycler"
+      ],
+      "dont": [
+        "Don't use it to wrap wet food waste"
+      ],
+      "source": "General best practice for dry-waste handling; NOT quoted from an official BMC document",
+      "bin_source": "Solid Waste Management Rules, 2016 (MoEFCC, Govt of India) - source-segregation into wet / dry / domestic hazardous waste",
+      "needs_verification": true,
+      "verification_notes": "Prep steps are general practice; confirm against current BMC guidance before presenting as official."
+    },
+    {
+      "id": "cardboard",
+      "item": "Cardboard / cartons",
+      "category": "RECYCLABLE",
+      "bin": "dry",
+      "aliases": [
+        "cardboard",
+        "carton",
+        "box",
+        "corrugated"
+      ],
+      "prep_steps": [
+        "Remove tape and labels if easy",
+        "Flatten the box",
+        "Keep dry"
+      ],
+      "do": [
+        "Flatten to save space"
+      ],
+      "dont": [
+        "Don't recycle greasy pizza-box parts",
+        "Don't leave outside in rain"
+      ],
+      "source": "General best practice for dry-waste handling; NOT quoted from an official BMC document",
+      "bin_source": "Solid Waste Management Rules, 2016 (MoEFCC, Govt of India) - source-segregation into wet / dry / domestic hazardous waste",
+      "needs_verification": true,
+      "verification_notes": "Prep steps are general practice; confirm against current BMC guidance before presenting as official."
+    },
+    {
+      "id": "plastic_bottle",
+      "item": "Plastic bottle (PET)",
+      "category": "RECYCLABLE",
+      "bin": "dry",
+      "aliases": [
+        "plastic bottle",
+        "water bottle",
+        "pet bottle",
+        "cold drink bottle",
+        "soda bottle",
+        "bottle"
+      ],
+      "prep_steps": [
+        "Empty it",
+        "Rinse",
+        "Remove cap and label if easy",
+        "Crush or flatten to save space",
+        "Put in dry-waste bin"
+      ],
+      "do": [
+        "Recyclers prefer clean bottles"
+      ],
+      "dont": [
+        "Don't leave liquid inside",
+        "Don't mix with wet waste"
+      ],
+      "source": "General best practice for dry-waste handling; NOT quoted from an official BMC document",
+      "bin_source": "Solid Waste Management Rules, 2016 (MoEFCC, Govt of India) - source-segregation into wet / dry / domestic hazardous waste",
+      "needs_verification": true,
+      "verification_notes": "Prep steps are general practice; confirm against current BMC guidance before presenting as official."
+    },
+    {
+      "id": "plastic_container",
+      "item": "Rigid plastic container / tub",
+      "category": "RECYCLABLE",
+      "bin": "dry",
+      "aliases": [
+        "plastic container",
+        "tub",
+        "tiffin",
+        "plastic box",
+        "jar",
+        "lid",
+        "bucket"
+      ],
+      "prep_steps": [
+        "Empty and rinse",
+        "Dry",
+        "Put in dry-waste bin"
+      ],
+      "do": [
+        "Check the resin code number if present"
+      ],
+      "dont": [
+        "Don't recycle if heavily greasy and unwashable"
+      ],
+      "source": "General best practice for dry-waste handling; NOT quoted from an official BMC document",
+      "bin_source": "Solid Waste Management Rules, 2016 (MoEFCC, Govt of India) - source-segregation into wet / dry / domestic hazardous waste",
+      "needs_verification": true,
+      "verification_notes": "Which plastic resin codes Mumbai recyclers accept is NOT confirmed."
+    },
+    {
+      "id": "plastic_bag",
+      "item": "Plastic bag / film",
+      "category": "NON_RECYCLABLE",
+      "bin": "dry",
+      "aliases": [
+        "plastic bag",
+        "polythene",
+        "carry bag",
+        "plastic film",
+        "cling film",
+        "shopping bag"
+      ],
+      "prep_steps": [
+        "Shake out contents",
+        "Put in dry-waste bin (clean bags may be accepted by some collectors)"
+      ],
+      "do": [
+        "Reuse bags several times"
+      ],
+      "dont": [
+        "Don't burn",
+        "Don't put in wet waste"
+      ],
+      "source": "Plastic Waste Management Rules, 2016 (MoEFCC) - for context; classification as non-recyclable here is a model-category simplification",
+      "bin_source": "Solid Waste Management Rules, 2016 (MoEFCC, Govt of India) - source-segregation into wet / dry / domestic hazardous waste",
+      "needs_verification": true,
+      "verification_notes": "Thin film is often not accepted by recyclers; clean film may be collected by some. Category simplification - needs verification."
+    },
+    {
+      "id": "multilayer_packaging",
+      "item": "Chips packet / multilayer wrapper / sachet",
+      "category": "NON_RECYCLABLE",
+      "bin": "dry",
+      "aliases": [
+        "chips packet",
+        "wrapper",
+        "sachet",
+        "biscuit wrapper",
+        "snack packet",
+        "multilayer",
+        "candy wrapper"
+      ],
+      "prep_steps": [
+        "Empty it",
+        "Put in dry-waste bin"
+      ],
+      "do": [
+        "Choose less packaging where possible"
+      ],
+      "dont": [
+        "Don't burn",
+        "Don't put in wet waste"
+      ],
+      "source": "General best practice for dry-waste handling; NOT quoted from an official BMC document",
+      "bin_source": "Solid Waste Management Rules, 2016 (MoEFCC, Govt of India) - source-segregation into wet / dry / domestic hazardous waste",
+      "needs_verification": true,
+      "verification_notes": "Some EPR programmes collect multilayer plastic; availability in Mumbai not confirmed."
+    },
+    {
+      "id": "glass_bottle",
+      "item": "Glass bottle / jar",
+      "category": "RECYCLABLE",
+      "bin": "dry",
+      "aliases": [
+        "glass bottle",
+        "glass",
+        "glass jar",
+        "beer bottle",
+        "jar glass"
+      ],
+      "prep_steps": [
+        "Empty and rinse",
+        "Remove metal cap",
+        "Don't break it",
+        "Wrap separately if cracked"
+      ],
+      "do": [
+        "Hand intact bottles to kabadiwala (often paid)"
+      ],
+      "dont": [
+        "Don't mix broken glass loose in bags without wrapping"
+      ],
+      "source": "General best practice for dry-waste handling; NOT quoted from an official BMC document",
+      "bin_source": "Solid Waste Management Rules, 2016 (MoEFCC, Govt of India) - source-segregation into wet / dry / domestic hazardous waste",
+      "needs_verification": true,
+      "verification_notes": "Prep steps are general practice; confirm against current BMC guidance before presenting as official."
+    },
+    {
+      "id": "broken_glass",
+      "item": "Broken glass",
+      "category": "NON_RECYCLABLE",
+      "bin": "dry",
+      "aliases": [
+        "broken glass",
+        "glass shards",
+        "broken bulb glass",
+        "mirror"
+      ],
+      "prep_steps": [
+        "Wrap in thick paper/cardboard",
+        "Label 'broken glass'",
+        "Put in dry-waste bin"
+      ],
+      "do": [
+        "Warn waste collectors"
+      ],
+      "dont": [
+        "Don't put loose in a bag",
+        "Don't handle with bare hands"
+      ],
+      "source": "General best practice for dry-waste handling; NOT quoted from an official BMC document",
+      "bin_source": "Solid Waste Management Rules, 2016 (MoEFCC, Govt of India) - source-segregation into wet / dry / domestic hazardous waste",
+      "needs_verification": true,
+      "verification_notes": "Safe-disposal wording is general safety practice, not an official BMC instruction."
+    },
+    {
+      "id": "metal_can",
+      "item": "Metal can / tin / aluminium foil",
+      "category": "RECYCLABLE",
+      "bin": "dry",
+      "aliases": [
+        "metal can",
+        "tin",
+        "tin can",
+        "aluminium can",
+        "soda can",
+        "can",
+        "foil",
+        "aluminium foil",
+        "steel"
+      ],
+      "prep_steps": [
+        "Empty and rinse",
+        "Dry",
+        "Flatten cans if easy"
+      ],
+      "do": [
+        "Metal is valuable for kabadiwalas"
+      ],
+      "dont": [
+        "Don't include aerosol cans (see hazardous)"
+      ],
+      "source": "General best practice for dry-waste handling; NOT quoted from an official BMC document",
+      "bin_source": "Solid Waste Management Rules, 2016 (MoEFCC, Govt of India) - source-segregation into wet / dry / domestic hazardous waste",
+      "needs_verification": true,
+      "verification_notes": "Prep steps are general practice; confirm against current BMC guidance before presenting as official."
+    },
+    {
+      "id": "tetra_pak",
+      "item": "Tetra Pak / juice & milk cartons",
+      "category": "NON_RECYCLABLE",
+      "bin": "dry",
+      "aliases": [
+        "tetra pak",
+        "juice carton",
+        "milk carton",
+        "tetrapak",
+        "carton drink"
+      ],
+      "prep_steps": [
+        "Empty, rinse, flatten",
+        "Put in dry-waste bin"
+      ],
+      "do": [
+        "Ask whether a local Tetra Pak collection point exists"
+      ],
+      "dont": [
+        "Don't put in wet waste"
+      ],
+      "source": "General best practice for dry-waste handling; NOT quoted from an official BMC document",
+      "bin_source": "Solid Waste Management Rules, 2016 (MoEFCC, Govt of India) - source-segregation into wet / dry / domestic hazardous waste",
+      "needs_verification": true,
+      "verification_notes": "Multi-material cartons: local acceptance in Mumbai NOT confirmed; category is a simplification."
+    },
+    {
+      "id": "thermocol",
+      "item": "Thermocol / styrofoam",
+      "category": "NON_RECYCLABLE",
+      "bin": "dry",
+      "aliases": [
+        "thermocol",
+        "styrofoam",
+        "eps",
+        "foam packaging",
+        "foam"
+      ],
+      "prep_steps": [
+        "Put in dry-waste bin"
+      ],
+      "do": [
+        "Reuse as packing material"
+      ],
+      "dont": [
+        "Don't burn"
+      ],
+      "source": "General best practice for dry-waste handling; NOT quoted from an official BMC document",
+      "bin_source": "Solid Waste Management Rules, 2016 (MoEFCC, Govt of India) - source-segregation into wet / dry / domestic hazardous waste",
+      "needs_verification": true,
+      "verification_notes": "Single-use thermocol restrictions in Maharashtra not verified here."
+    },
+    {
+      "id": "tissue_napkin",
+      "item": "Used tissue / napkins",
+      "category": "NON_RECYCLABLE",
+      "bin": "dry",
+      "aliases": [
+        "tissue",
+        "used tissue",
+        "napkin",
+        "paper napkin",
+        "wet wipes",
+        "wipes"
+      ],
+      "prep_steps": [
+        "Put in dry-waste bin"
+      ],
+      "do": [],
+      "dont": [
+        "Don't flush wet wipes"
+      ],
+      "source": "General best practice for dry-waste handling; NOT quoted from an official BMC document",
+      "bin_source": "Solid Waste Management Rules, 2016 (MoEFCC, Govt of India) - source-segregation into wet / dry / domestic hazardous waste",
+      "needs_verification": true,
+      "verification_notes": "Food-soiled tissue handling (wet vs dry) not confirmed."
+    },
+    {
+      "id": "sanitary_diaper",
+      "item": "Sanitary pads / diapers",
+      "category": "NON_RECYCLABLE",
+      "bin": "sanitary",
+      "aliases": [
+        "sanitary pad",
+        "sanitary napkin",
+        "diaper",
+        "nappy",
+        "pad",
+        "tampon",
+        "menstrual"
+      ],
+      "prep_steps": [
+        "Wrap securely in newspaper or a pouch",
+        "Mark it as sanitary waste",
+        "Keep separate from other dry waste"
+      ],
+      "do": [
+        "Dispose daily"
+      ],
+      "dont": [
+        "Don't flush",
+        "Don't mix loose with dry waste"
+      ],
+      "source": "Solid Waste Management Rules, 2016 - generators must wrap sanitary waste securely in pouches/wrappers and hand it over separately",
+      "bin_source": "Solid Waste Management Rules, 2016 (MoEFCC, Govt of India) - source-segregation into wet / dry / domestic hazardous waste",
+      "needs_verification": true,
+      "verification_notes": "Marking/colour conventions for Mumbai are not confirmed."
+    },
+    {
+      "id": "ceramic_crockery",
+      "item": "Broken ceramics / crockery",
+      "category": "NON_RECYCLABLE",
+      "bin": "dry",
+      "aliases": [
+        "ceramic",
+        "crockery",
+        "plate",
+        "broken cup",
+        "cup broken",
+        "porcelain"
+      ],
+      "prep_steps": [
+        "Wrap sharp pieces in paper",
+        "Put in dry-waste bin"
+      ],
+      "do": [
+        "Reuse/donate intact items"
+      ],
+      "dont": [
+        "Don't put in glass recycling"
+      ],
+      "source": "General best practice for dry-waste handling; NOT quoted from an official BMC document",
+      "bin_source": "Solid Waste Management Rules, 2016 (MoEFCC, Govt of India) - source-segregation into wet / dry / domestic hazardous waste",
+      "needs_verification": true,
+      "verification_notes": "Prep steps are general practice; confirm against current BMC guidance before presenting as official."
+    },
+    {
+      "id": "cigarette_butt",
+      "item": "Cigarette butts",
+      "category": "NON_RECYCLABLE",
+      "bin": "dry",
+      "aliases": [
+        "cigarette",
+        "cigarette butt",
+        "butt"
+      ],
+      "prep_steps": [
+        "Make sure it's fully extinguished",
+        "Put in dry-waste bin"
+      ],
+      "do": [],
+      "dont": [
+        "Don't litter"
+      ],
+      "source": "General best practice for dry-waste handling; NOT quoted from an official BMC document",
+      "bin_source": "Solid Waste Management Rules, 2016 (MoEFCC, Govt of India) - source-segregation into wet / dry / domestic hazardous waste",
+      "needs_verification": true,
+      "verification_notes": "Prep steps are general practice; confirm against current BMC guidance before presenting as official."
+    },
+    {
+      "id": "battery",
+      "item": "Batteries (cells)",
+      "category": "NON_RECYCLABLE",
+      "bin": "hazardous",
+      "aliases": [
+        "battery",
+        "batteries",
+        "cell",
+        "aa battery",
+        "button cell"
+      ],
+      "prep_steps": [
+        "Don't mix with other waste",
+        "Store in a dry container",
+        "Hand to a battery/e-waste collection point"
+      ],
+      "do": [
+        "Tape terminals of lithium cells if possible"
+      ],
+      "dont": [
+        "Don't burn",
+        "Don't put in wet or dry bins"
+      ],
+      "source": "Battery Waste Management Rules, 2022 (MoEFCC); SWM Rules 2016 (domestic hazardous waste)",
+      "bin_source": "Solid Waste Management Rules, 2016 (MoEFCC, Govt of India) - source-segregation into wet / dry / domestic hazardous waste",
+      "needs_verification": true,
+      "verification_notes": "Local Mumbai collection points/drives are NOT listed here - verify before telling users where to go."
+    },
+    {
+      "id": "cfl_tube",
+      "item": "CFL / tube light / bulbs",
+      "category": "NON_RECYCLABLE",
+      "bin": "hazardous",
+      "aliases": [
+        "cfl",
+        "tube light",
+        "tubelight",
+        "bulb",
+        "fluorescent",
+        "led bulb",
+        "light bulb"
+      ],
+      "prep_steps": [
+        "Don't break it",
+        "Wrap in paper",
+        "Hand over as domestic hazardous / e-waste"
+      ],
+      "do": [],
+      "dont": [
+        "Don't put in regular bins"
+      ],
+      "source": "Solid Waste Management Rules, 2016 (MoEFCC, Govt of India) - source-segregation into wet / dry / domestic hazardous waste",
+      "bin_source": "Solid Waste Management Rules, 2016 (MoEFCC, Govt of India) - source-segregation into wet / dry / domestic hazardous waste",
+      "needs_verification": true,
+      "verification_notes": "CFL/tube lights contain mercury; collection arrangements in Mumbai not confirmed."
+    },
+    {
+      "id": "medicine",
+      "item": "Expired medicines",
+      "category": "NON_RECYCLABLE",
+      "bin": "hazardous",
+      "aliases": [
+        "medicine",
+        "tablets",
+        "expired medicine",
+        "syrup",
+        "pills",
+        "drug"
+      ],
+      "prep_steps": [
+        "Keep in original strip/bottle",
+        "Keep separate",
+        "Return to a pharmacy/collection point if one exists"
+      ],
+      "do": [],
+      "dont": [
+        "Don't flush",
+        "Don't throw loose in dry/wet bins"
+      ],
+      "source": "Solid Waste Management Rules, 2016 (MoEFCC, Govt of India) - source-segregation into wet / dry / domestic hazardous waste",
+      "bin_source": "Solid Waste Management Rules, 2016 (MoEFCC, Govt of India) - source-segregation into wet / dry / domestic hazardous waste",
+      "needs_verification": true,
+      "verification_notes": "Whether Mumbai pharmacies take back medicines is NOT confirmed."
+    },
+    {
+      "id": "paint_chemicals",
+      "item": "Paint / solvents / chemicals",
+      "category": "NON_RECYCLABLE",
+      "bin": "hazardous",
+      "aliases": [
+        "paint",
+        "thinner",
+        "solvent",
+        "chemical",
+        "pesticide",
+        "aerosol",
+        "spray can"
+      ],
+      "prep_steps": [
+        "Keep lids tightly closed",
+        "Keep separate as domestic hazardous waste"
+      ],
+      "do": [],
+      "dont": [
+        "Don't pour down the drain",
+        "Don't mix with other waste"
+      ],
+      "source": "Solid Waste Management Rules, 2016 (MoEFCC, Govt of India) - source-segregation into wet / dry / domestic hazardous waste",
+      "bin_source": "Solid Waste Management Rules, 2016 (MoEFCC, Govt of India) - source-segregation into wet / dry / domestic hazardous waste",
+      "needs_verification": true,
+      "verification_notes": "Prep steps are general practice; confirm against current BMC guidance before presenting as official."
+    },
+    {
+      "id": "ewaste",
+      "item": "E-waste (phones, chargers, cables, small electronics)",
+      "category": "NON_RECYCLABLE",
+      "bin": "e-waste",
+      "aliases": [
+        "e-waste",
+        "ewaste",
+        "phone",
+        "mobile",
+        "charger",
+        "cable",
+        "earphones",
+        "laptop",
+        "electronics",
+        "remote",
+        "mouse",
+        "keyboard"
+      ],
+      "prep_steps": [
+        "Don't dismantle",
+        "Hand to an authorised e-waste collector/recycler or a producer take-back point"
+      ],
+      "do": [
+        "Wipe personal data first"
+      ],
+      "dont": [
+        "Don't put in regular bins",
+        "Don't sell to unauthorised scrap dealers for dismantling"
+      ],
+      "source": "E-Waste (Management) Rules, 2022 (MoEFCC)",
+      "bin_source": "Solid Waste Management Rules, 2016 (MoEFCC, Govt of India) - source-segregation into wet / dry / domestic hazardous waste",
+      "needs_verification": true,
+      "verification_notes": "Specific authorised collection centres in Mumbai are NOT listed - verify before naming any."
+    }
+  ]
+}

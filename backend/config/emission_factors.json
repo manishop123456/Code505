@@ -1,0 +1,20 @@
+{
+  "_label": "ESTIMATE - illustrative order-of-magnitude values for a demo, NOT audited figures",
+  "_needs_verification": true,
+  "_source": "Placeholder assumptions informed by generic life-cycle literature on recycling/composting vs landfill (e.g. US EPA WARM-style factors). Exact values have NOT been looked up or verified; replace with cited figures before presenting as real. Source must be filled in per factor.",
+  "avg_item_mass_kg": {
+    "ORGANIC": 0.25,
+    "RECYCLABLE": 0.05,
+    "NON_RECYCLABLE": 0.03
+  },
+  "co2e_avoided_kg_per_kg": {
+    "ORGANIC": 0.3,
+    "RECYCLABLE": 1.0,
+    "NON_RECYCLABLE": 0.0
+  },
+  "factor_sources": {
+    "ORGANIC": "UNVERIFIED placeholder: composting vs landfill methane avoidance",
+    "RECYCLABLE": "UNVERIFIED placeholder: mixed dry recyclables vs virgin production/landfill",
+    "NON_RECYCLABLE": "No diversion credit assumed"
+  }
+}
