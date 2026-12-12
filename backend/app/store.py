@@ -43,8 +43,7 @@ def resolve(path: str | None) -> Path | None:
 def save_image(db, scan_id, data: bytes) -> str:
     config.IMAGE_DIR.mkdir(parents=True, exist_ok=True)
     p = config.IMAGE_DIR / f"{scan_id}.jpg"; p.write_bytes(data)
-    prune(db)
-    return _rel(p)
+    return _rel(p)   # call prune(db) after the scan row is committed
 
 
 def prune(db):

@@ -117,6 +117,7 @@ async def predict(request: Request, file: UploadFile = File(...), db=Depends(dbm
                 item_name=(res.get("item_name") or None), model_version=MODEL_VERSION)
     scan.image_path = store.save_image(db, sid, data)
     db.add(scan); db.commit()
+    store.prune(db)
     res["scan_id"] = str(sid)
     res["rules"] = rules.get_disposal_rules(cat) if not res["needs_clarification"] else None
     return res
