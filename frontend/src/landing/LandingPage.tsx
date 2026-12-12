@@ -303,7 +303,7 @@ export default function LandingPage({ onEnterApp }: Props) {
                 )}
                 <p className="text-xs text-zinc-300 max-w-[12rem]">
                   Scan to open on your phone
-                  <span className="block font-mono text-[10px] text-zinc-500 break-all">{SITE_URL}</span>
+                  <span className="block font-mono text-[10px] text-zinc-400 break-all">{SITE_URL}</span>
                 </p>
               </div>
             </div>
@@ -448,7 +448,7 @@ export default function LandingPage({ onEnterApp }: Props) {
               <li key={s.title} className="rounded-2xl border border-white/10 bg-[#0B0D10] p-5 space-y-3">
                 <div className="flex items-center justify-between">
                   <s.icon className="w-5 h-5 text-[#6FBF73]" aria-hidden="true" />
-                  <span className="font-mono text-[11px] text-zinc-500">STEP {String(i + 1).padStart(2, '0')}</span>
+                  <span className="font-mono text-[11px] text-zinc-400">STEP {String(i + 1).padStart(2, '0')}</span>
                 </div>
                 <h3 className="text-lg font-medium">{s.title}</h3>
                 <p className="text-sm text-zinc-300 leading-relaxed">{s.body}</p>
@@ -574,7 +574,7 @@ export default function LandingPage({ onEnterApp }: Props) {
             <span className="text-white font-semibold">ReChakra AI</span> · Team Doctor Doom · TEAM11 · Code505
           </p>
           <p>
-            <a href={SOURCES.github} target="_blank" rel="noopener noreferrer" className="underline inline-block py-3">
+            <a href={SOURCES.github} target="_blank" rel="noopener noreferrer" className="underline inline-block py-3 px-2">
               GitHub
             </a>
             {' · '}Data: Waste Classification dataset (Organic/Recyclable) and the trash class of Kaggle Garbage Classification

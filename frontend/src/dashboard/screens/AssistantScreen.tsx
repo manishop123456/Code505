@@ -384,7 +384,7 @@ export const AssistantScreen: React.FC<AssistantScreenProps> = ({
                   type="button"
                   onClick={onClearScanContext}
                   aria-label="Detach scan context"
-                  className="text-zinc-500 hover:text-white cursor-pointer"
+                  className="text-zinc-400 hover:text-white cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -634,7 +634,7 @@ export const AssistantScreen: React.FC<AssistantScreenProps> = ({
                     )}
                   </div>
 
-                  <span className="text-[11px] text-zinc-500 px-1 tabular-nums">
+                  <span className="text-[11px] text-zinc-400 px-1 tabular-nums">
                     {msg.timestamp}
                   </span>
                 </motion.div>
@@ -701,6 +701,7 @@ export const AssistantScreen: React.FC<AssistantScreenProps> = ({
                 type="text"
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
+                aria-label="Message the assistant"
                 placeholder={
                   isListening
                     ? 'Listening… speak now'
@@ -708,7 +709,7 @@ export const AssistantScreen: React.FC<AssistantScreenProps> = ({
                       ? `Ask about ${activeScan.material_name || activeScan.category}…`
                       : 'Ask about disposal steps, cleaning, reuse, or batteries…'
                 }
-                className="flex-1 rounded-xl border border-white/15 bg-black px-4 py-3 text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-white/40"
+                className="flex-1 rounded-xl border border-white/15 bg-black px-4 py-3 text-sm text-white placeholder:text-zinc-400 focus:outline-none focus:border-white/40"
               />
               <button
                 type="submit"

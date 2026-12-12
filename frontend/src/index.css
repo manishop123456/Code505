@@ -108,3 +108,10 @@ html.lenis, html.lenis body { height: auto; }
 /* first-visit tour highlight + visible keyboard focus */
 .rc-tour-hl { outline: 2px solid #6FBF73; outline-offset: 2px; border-radius: 12px; }
 :focus-visible { outline: 2px solid #6FBF73; outline-offset: 2px; }
+
+/* Touch targets: every control is at least 44px tall; icon-only controls at least 44px wide. */
+button, select, [role="button"],
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+a[href].block, a[href].inline-flex, a[href].inline-block { min-height: 44px; }
+button:not(:has(*:not(svg))):empty, button[aria-label]:has(> svg:only-child) { min-width: 44px; }
+label:has(input[type="checkbox"]) { min-height: 44px; }

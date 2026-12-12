@@ -248,7 +248,7 @@ export const OverviewScreen: React.FC<OverviewScreenProps> = ({
             <p className="text-3xl font-semibold text-white tabular-nums tracking-tight">
               <AnimatedNumber value={itemsSortedToday} durationMs={850} />
             </p>
-            <p className="text-[11px] text-zinc-500 tabular-nums">
+            <p className="text-[11px] text-zinc-400 tabular-nums">
               {totalConfirmedDisposals} confirmed all-time
             </p>
           </motion.div>
@@ -273,7 +273,7 @@ export const OverviewScreen: React.FC<OverviewScreenProps> = ({
                 durationMs={950}
               />
             </p>
-            <p className="text-[11px] text-zinc-500 tabular-nums">
+            <p className="text-[11px] text-zinc-400 tabular-nums">
               {organicDisposed + recyclableDisposed} of {ordinaryDisposedTotal}{' '}
               ordinary logs diverted
             </p>
@@ -299,7 +299,7 @@ export const OverviewScreen: React.FC<OverviewScreenProps> = ({
                 durationMs={950}
               />
             </p>
-            <p className="text-[11px] text-zinc-500">
+            <p className="text-[11px] text-zinc-400">
               CO₂ SAVED — ESTIMATE.
             </p>
           </motion.div>
@@ -409,7 +409,7 @@ export const OverviewScreen: React.FC<OverviewScreenProps> = ({
                             className={
                               item.confirmed_disposal
                                 ? 'text-[#6FBF73]'
-                                : 'text-zinc-500'
+                                : 'text-zinc-400'
                             }
                           >
                             {item.confirmed_disposal
@@ -424,7 +424,7 @@ export const OverviewScreen: React.FC<OverviewScreenProps> = ({
                       <p className="text-sm font-medium text-white">
                         {item.confidence !== null ? `${item.confidence}%` : '—'}
                       </p>
-                      <p className="text-[11px] text-zinc-500">
+                      <p className="text-[11px] text-zinc-400">
                         {new Date(item.timestamp).toLocaleTimeString([], {
                           hour: '2-digit',
                           minute: '2-digit',
@@ -560,7 +560,7 @@ export const OverviewScreen: React.FC<OverviewScreenProps> = ({
                     </div>
                     <div className="text-right tabular-nums shrink-0 text-xs">
                       <span className="text-white font-semibold">{seg.count}</span>
-                      <span className="text-zinc-500 ml-1.5">{seg.pct}%</span>
+                      <span className="text-zinc-400 ml-1.5">{seg.pct}%</span>
                     </div>
                   </button>
                 );
@@ -588,12 +588,12 @@ export const OverviewScreen: React.FC<OverviewScreenProps> = ({
             <BookOpen className="w-4 h-4 text-amber-300 shrink-0" />
             <div className="min-w-0">
               <p className="text-sm font-medium text-white">Disposal Guide</p>
-              <p className="text-xs text-zinc-500 truncate">
+              <p className="text-xs text-zinc-400 truncate">
                 29 Mumbai sorting rules
               </p>
             </div>
           </div>
-          <ArrowRight className="w-4 h-4 text-zinc-500 group-hover:text-white shrink-0" />
+          <ArrowRight className="w-4 h-4 text-zinc-400 group-hover:text-white shrink-0" />
         </button>
 
         <button
@@ -605,12 +605,12 @@ export const OverviewScreen: React.FC<OverviewScreenProps> = ({
             <BarChart3 className="w-4 h-4 text-[#6FBF73] shrink-0" />
             <div className="min-w-0">
               <p className="text-sm font-medium text-white">Impact & Clock</p>
-              <p className="text-xs text-zinc-500 truncate">
+              <p className="text-xs text-zinc-400 truncate">
                 Me vs Everyone breakdown
               </p>
             </div>
           </div>
-          <ArrowRight className="w-4 h-4 text-zinc-500 group-hover:text-white shrink-0" />
+          <ArrowRight className="w-4 h-4 text-zinc-400 group-hover:text-white shrink-0" />
         </button>
 
         <button
@@ -622,12 +622,12 @@ export const OverviewScreen: React.FC<OverviewScreenProps> = ({
             <Cpu className="w-4 h-4 text-[#4FA8D8] shrink-0" />
             <div className="min-w-0">
               <p className="text-sm font-medium text-white">About & Model Card</p>
-              <p className="text-xs text-zinc-500 truncate">
+              <p className="text-xs text-zinc-400 truncate">
                 Model card · Limitations · Team
               </p>
             </div>
           </div>
-          <ArrowRight className="w-4 h-4 text-zinc-500 group-hover:text-white shrink-0" />
+          <ArrowRight className="w-4 h-4 text-zinc-400 group-hover:text-white shrink-0" />
         </button>
       </section>
     </div>

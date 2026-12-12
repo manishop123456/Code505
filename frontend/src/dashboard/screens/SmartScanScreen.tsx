@@ -391,7 +391,7 @@ export const SmartScanScreen: React.FC<SmartScanScreenProps> = ({
 
         {/* Sample photos (sent to the real model through /predict) */}
         <div className="space-y-1.5">
-          <p className="text-[11px] text-zinc-500 lg:text-right">
+          <p className="text-[11px] text-zinc-400 lg:text-right">
             Sample photos from our test split (classified by the real model)
           </p>
           <div className="flex flex-wrap items-center gap-2 lg:justify-end">
@@ -424,7 +424,7 @@ export const SmartScanScreen: React.FC<SmartScanScreenProps> = ({
                     className={`w-6 h-6 rounded-full text-[11px] font-mono flex items-center justify-center border transition-colors ${
                       reached
                         ? 'bg-[#6FBF73] border-[#6FBF73] text-black font-semibold'
-                        : 'border-white/15 text-zinc-500'
+                        : 'border-white/15 text-zinc-400'
                     }`}
                   >
                     {reached && !current ? (
@@ -439,7 +439,7 @@ export const SmartScanScreen: React.FC<SmartScanScreenProps> = ({
                         ? 'text-[#6FBF73]'
                         : reached
                           ? 'text-white'
-                          : 'text-zinc-500'
+                          : 'text-zinc-400'
                     }`}
                   >
                     {label}
@@ -1062,7 +1062,7 @@ export const SmartScanScreen: React.FC<SmartScanScreenProps> = ({
                     isLogged
                       ? 'bg-[#6FBF73]/15 border border-[#6FBF73]/50 text-[#6FBF73]'
                       : activeScan.needs_clarification
-                        ? 'bg-white/10 text-zinc-500'
+                        ? 'bg-white/10 text-zinc-400'
                         : 'bg-[#6FBF73] text-black hover:bg-[#82cf86]'
                   }`}
                 >
@@ -1086,7 +1086,7 @@ export const SmartScanScreen: React.FC<SmartScanScreenProps> = ({
                     [STATUS: CONTAINED]
                   </p>
                 )}
-                <p className="text-[11px] text-zinc-500 text-center">
+                <p className="text-[11px] text-zinc-400 text-center">
                   Analysing a photo does not count as disposal until you tap Confirm & Log.
                 </p>
 

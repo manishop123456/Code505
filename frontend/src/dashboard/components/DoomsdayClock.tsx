@@ -186,7 +186,7 @@ export const DoomsdayClock: React.FC<DoomsdayClockProps> = ({
             <p className="text-xs font-medium tabular-nums" style={{ color: accentColor }}>
               Dial {formattedClock} · {(clampedRate * 100).toFixed(1)}% diverted
             </p>
-            <p className="text-[11px] text-zinc-500">
+            <p className="text-[11px] text-zinc-400">
               Every confirmed organic or recyclable log moves the clock back.
             </p>
           </div>

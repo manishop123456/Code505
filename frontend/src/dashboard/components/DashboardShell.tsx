@@ -152,7 +152,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                   RECHAKRA AI
                 </span>
               </div>
-              <p className="text-[11px] text-zinc-500 mt-1 tracking-wide">
+              <p className="text-[11px] text-zinc-400 mt-1 tracking-wide">
                 TEAM DOCTOR DOOM (TEAM11)
               </p>
             </button>
@@ -190,7 +190,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                 >
                   <Icon
                     className={`w-4 h-4 shrink-0 ${
-                      isActive ? 'text-[#6FBF73]' : 'text-zinc-500'
+                      isActive ? 'text-[#6FBF73]' : 'text-zinc-400'
                     }`}
                   />
                   <span className="truncate">{item.label}</span>
@@ -215,13 +215,13 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
               </p>
             )}
             {health && !(presenterMode && !health.is_dummy_model) && (
-              <p className="font-mono text-[10px] tracking-wider text-zinc-500 break-all">
+              <p className="font-mono text-[10px] tracking-wider text-zinc-400 break-all">
                 [DEV] {health.model_version} · {health.llm_provider ?? 'offline'}
               </p>
             )}
             <div className="space-y-0.5 text-[11px] tracking-wider text-zinc-400">
               <p className="text-white font-medium">Team Doctor Doom (TEAM11)</p>
-              <p className="text-zinc-500">Code505 · Doomsday Protocol</p>
+              <p className="text-zinc-400">Code505 · Doomsday Protocol</p>
             </div>
           </div>
         </aside>
@@ -553,7 +553,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                       <span className="flex items-center gap-3">
                         <Icon
                           className={`w-4 h-4 ${
-                            isActive ? 'text-[#6FBF73]' : 'text-zinc-500'
+                            isActive ? 'text-[#6FBF73]' : 'text-zinc-400'
                           }`}
                         />
                         <span>{item.label}</span>
@@ -566,7 +566,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
               <div className="mt-5 pt-4 border-t border-white/10 flex items-center justify-between gap-3">
                 <div className="text-[11px] text-zinc-400">
                   <p className="text-white font-medium">Team Doctor Doom (TEAM11)</p>
-                  <p className="text-zinc-500">Code505 · Doomsday Protocol</p>
+                  <p className="text-zinc-400">Code505 · Doomsday Protocol</p>
                 </div>
                 <button
                   type="button"

@@ -376,7 +376,7 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
               suffix="%"
             />
           </p>
-          <p className="text-[11px] text-zinc-500 mt-0.5">Organic + Recyclable</p>
+          <p className="text-[11px] text-zinc-400 mt-0.5">Organic + Recyclable</p>
         </div>
 
         <div className="rounded-xl border border-[#6FBF73]/25 bg-[#0B0D10] p-4">
@@ -384,7 +384,7 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
           <p className="text-2xl font-semibold text-white mt-1">
             <AnimatedNumber value={displayStats.organic} />
           </p>
-          <p className="text-[11px] text-zinc-500 mt-0.5">Confirmed wet stream</p>
+          <p className="text-[11px] text-zinc-400 mt-0.5">Confirmed wet stream</p>
         </div>
 
         <div className="rounded-xl border border-[#4FA8D8]/25 bg-[#0B0D10] p-4">
@@ -392,7 +392,7 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
           <p className="text-2xl font-semibold text-white mt-1">
             <AnimatedNumber value={displayStats.recyclable} />
           </p>
-          <p className="text-[11px] text-zinc-500 mt-0.5">Confirmed dry recovery</p>
+          <p className="text-[11px] text-zinc-400 mt-0.5">Confirmed dry recovery</p>
         </div>
 
         <div className="rounded-xl border border-[#D97757]/25 bg-[#0B0D10] p-4">
@@ -400,7 +400,7 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
           <p className="text-2xl font-semibold text-white mt-1">
             <AnimatedNumber value={displayStats.nonRecyclable} />
           </p>
-          <p className="text-[11px] text-zinc-500 mt-0.5">Ordinary residual only</p>
+          <p className="text-[11px] text-zinc-400 mt-0.5">Ordinary residual only</p>
         </div>
 
         <div className="rounded-xl border border-white/10 bg-[#0B0D10] p-4">
@@ -412,7 +412,7 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
               suffix=" kg"
             />
           </p>
-          <p className="text-[11px] text-zinc-500 mt-0.5">Estimate only, not metered</p>
+          <p className="text-[11px] text-zinc-400 mt-0.5">Estimate only, not metered</p>
         </div>
 
         <div className="rounded-xl border border-amber-400/25 bg-[#0B0D10] p-4">
@@ -420,7 +420,7 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
           <p className="text-2xl font-semibold text-white mt-1">
             <AnimatedNumber value={displayStats.specialCare} />
           </p>
-          <p className="text-[11px] text-zinc-500 mt-0.5">Isolated from landfill</p>
+          <p className="text-[11px] text-zinc-400 mt-0.5">Isolated from landfill</p>
         </div>
 
         <div className="rounded-xl border border-[#4FA8D8]/30 bg-[#0B0D10] p-4">
@@ -428,7 +428,7 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
           <p className="text-2xl font-semibold text-white mt-1">
             <AnimatedNumber value={displayStats.itemsTeachingModel} />
           </p>
-          <p className="text-[11px] text-zinc-500 mt-0.5">User corrections logged</p>
+          <p className="text-[11px] text-zinc-400 mt-0.5">User corrections logged</p>
         </div>
 
         <div className="rounded-xl border border-[#6FBF73]/30 bg-[#0B0D10] p-4">
@@ -436,7 +436,7 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
           <p className="text-2xl font-semibold text-[#6FBF73] mt-1">
             <AnimatedNumber value={displayStats.confirmedDisposals} />
           </p>
-          <p className="text-[11px] text-zinc-500 mt-0.5">
+          <p className="text-[11px] text-zinc-400 mt-0.5">
             {displayStats.totalScans.toLocaleString()} total scans
           </p>
         </div>

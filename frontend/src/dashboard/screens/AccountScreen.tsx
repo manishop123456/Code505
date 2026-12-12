@@ -146,7 +146,7 @@ export const AccountScreen: React.FC<AccountScreenProps> = ({
 
           <div className="rounded-xl border border-white/10 bg-black/50 p-4 flex items-center justify-between gap-3">
             <div className="min-w-0">
-              <p className="text-[11px] text-zinc-500">Device Identifier</p>
+              <p className="text-[11px] text-zinc-400">Device Identifier</p>
               <p className="text-xs sm:text-sm font-mono text-white truncate mt-0.5">
                 {deviceId}
               </p>

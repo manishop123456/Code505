@@ -58,7 +58,7 @@ export const Boot: React.FC<Props> = ({ onDone }) => {
       <div className="w-full max-w-xl space-y-2 text-xs sm:text-sm">
         {LINES.slice(0, lines).map((l, i) => (
           <p key={l} className={i === 0 ? 'text-white' : ''}>
-            <span className="text-zinc-500">&gt; </span>
+            <span className="text-zinc-400">&gt; </span>
             {l}
           </p>
         ))}

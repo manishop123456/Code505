@@ -99,21 +99,21 @@ export const ModelIntelligenceScreen: React.FC = () => {
           <p className="text-3xl font-semibold text-white mt-1">
             <AnimatedNumber value={test.accuracy} decimals={3} />
           </p>
-          <p className="text-[11px] text-zinc-500">All {card.test_split_images.toLocaleString()} held-out test images</p>
+          <p className="text-[11px] text-zinc-400">All {card.test_split_images.toLocaleString()} held-out test images</p>
         </div>
         <div className="rounded-2xl border border-white/10 bg-[#0B0D10] p-5 space-y-1">
           <p className="text-xs text-zinc-400">Test macro-F1</p>
           <p className="text-3xl font-semibold text-white mt-1">
             <AnimatedNumber value={test.macro_f1} decimals={3} />
           </p>
-          <p className="text-[11px] text-zinc-500">Unweighted 3-class mean</p>
+          <p className="text-[11px] text-zinc-400">Unweighted 3-class mean</p>
         </div>
         <div className="rounded-2xl border border-white/10 bg-[#0B0D10] p-5 space-y-1">
           <p className="text-xs text-zinc-400">Validation macro-F1</p>
           <p className="text-3xl font-semibold text-white mt-1">
             <AnimatedNumber value={card.validation_macro_f1_selected_checkpoint} decimals={4} />
           </p>
-          <p className="text-[11px] text-zinc-500">Selected checkpoint</p>
+          <p className="text-[11px] text-zinc-400">Selected checkpoint</p>
         </div>
       </div>
 
@@ -270,7 +270,7 @@ export const ModelIntelligenceScreen: React.FC = () => {
         <p>
           Unfreezing 4 more blocks: test macro-F1 {unfreeze.test.macro_f1.toFixed(3)} and accuracy {unfreeze.test.accuracy.toFixed(3)}, versus {test.macro_f1.toFixed(3)} and {test.accuracy.toFixed(3)} for the served model, so it was not adopted.
         </p>
-        <p className="text-xs text-zinc-500">No evaluation on our own photographs has been run yet.</p>
+        <p className="text-xs text-zinc-400">No evaluation on our own photographs has been run yet.</p>
       </section>
 
       {/* Team & Hackathon Identity Card */}
@@ -293,19 +293,19 @@ export const ModelIntelligenceScreen: React.FC = () => {
 
         <div className="grid grid-cols-2 gap-3 shrink-0 text-xs">
           <div className="rounded-xl border border-white/10 bg-black/45 px-4 py-3">
-            <p className="text-zinc-500">Product</p>
+            <p className="text-zinc-400">Product</p>
             <p className="text-white font-medium mt-0.5">ReChakra AI</p>
           </div>
           <div className="rounded-xl border border-white/10 bg-black/45 px-4 py-3">
-            <p className="text-zinc-500">Event</p>
+            <p className="text-zinc-400">Event</p>
             <p className="text-white font-medium mt-0.5">TRIGON 2.0</p>
           </div>
           <div className="rounded-xl border border-white/10 bg-black/45 px-4 py-3">
-            <p className="text-zinc-500">Problem Code</p>
+            <p className="text-zinc-400">Problem Code</p>
             <p className="text-[#6FBF73] font-medium mt-0.5">CODE505</p>
           </div>
           <div className="rounded-xl border border-white/10 bg-black/45 px-4 py-3">
-            <p className="text-zinc-500">Domain</p>
+            <p className="text-zinc-400">Domain</p>
             <p className="text-white font-medium mt-0.5">Circular Economy</p>
           </div>
         </div>
