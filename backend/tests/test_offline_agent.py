@@ -132,3 +132,74 @@ def test_typed_chat_disposal_of_ewaste_is_tagged():
     reply, used = run("I threw my old phone charger at the e-waste point")
     assert "log_disposal" in used
     assert metrics.get_metrics()["special_care_authorised_channel"] == n + 1
+
+
+# ---- B2: clarification dialogue over /chat (offline provider, no network) ----
+def _unsure_scan(top=("RECYCLABLE", "NON_RECYCLABLE")):
+    from app import main
+    sid = "scan-" + os.urandom(3).hex()
+    main.SCANS[sid] = {"scan_id": sid, "category": top[0], "confidence": 0.5, "needs_clarification": True,
+                       "top3": [{"category": c, "confidence": 0.4} for c in top], "is_dummy_model": False}
+    return sid
+
+
+def _chat(sid, scan, msg):
+    r = client.post("/chat", json={"message": msg, "session_id": sid, "scan_id": scan})
+    assert r.status_code == 200
+    return r.json()
+
+
+def test_clarify_asks_with_chips_then_resolves_in_two_questions():
+    scan = _unsure_scan(); sid = "s-" + scan
+    r1 = _chat(sid, scan, "what is this?")
+    assert r1["resolved"] is False and "Paper / cardboard" in r1["chips"] and r1["session_id"] == sid
+    r2 = _chat(sid, scan, "Paper / cardboard")
+    assert r2["resolved"] is False and "Greasy / food-stained" in r2["chips"]
+    r3 = _chat(sid, scan, "Greasy / food-stained")
+    assert r3["resolved"] is True and r3["final_category"] == "NON_RECYCLABLE" and r3["rule"]["bin"] == "dry" and r3["chips"] == []
+
+
+def test_clarify_one_question_chip_resolves_directly():
+    scan = _unsure_scan(("ORGANIC", "NON_RECYCLABLE")); sid = "s-" + scan
+    _chat(sid, scan, "help")
+    r = _chat(sid, scan, "Food or plant waste")
+    assert r["resolved"] and r["final_category"] == "ORGANIC" and r["rule"]["bin"] == "wet"
+
+
+def test_clarify_typed_item_resolves_immediately():
+    scan = _unsure_scan(); sid = "s-" + scan
+    r = _chat(sid, scan, "it's a battery")
+    assert r["resolved"] and r["rule"]["bin"] == "special care"
+
+
+def test_clarify_gibberish_falls_back_within_budget_and_says_so():
+    scan = _unsure_scan(); sid = "s-" + scan
+    replies = [_chat(sid, scan, "zzz qqq") for _ in range(4)]
+    assert any(r["resolved"] for r in replies)
+    last = next(r for r in replies if r["resolved"])
+    assert "best guess" in last["reply"] and last["final_category"] == "RECYCLABLE"
+
+
+def test_after_resolution_chat_goes_back_to_normal_agent():
+    scan = _unsure_scan(); sid = "s-" + scan
+    _chat(sid, scan, "Food or plant waste")
+    r = _chat(sid, scan, "how many items so far? show stats")
+    assert "clarify" not in r["tools_used"] and "get_metrics" in r["tools_used"]
+
+
+def test_starter_chips_on_first_plain_message_and_session_id_generated():
+    r = client.post("/chat", json={"message": "hello"}).json()
+    assert len(r["chips"]) == 3 and r["session_id"] and r["resolved"] is False
+
+
+def test_log_with_scan_id_and_rule_id_returns_metrics():
+    scan = _unsure_scan(); sid = "s-" + scan
+    r = _chat(sid, scan, "it's a battery")
+    before = metrics.get_metrics()
+    out = client.post("/log", json={"scan_id": scan, "category": r["final_category"], "rule_id": r["rule"]["item"]}).json()
+    assert out["ok"] and out["special_care"] is True and out["metrics"]["total_items"] == before["total_items"] + 1
+
+
+def test_log_legacy_body_still_works_and_requires_category():
+    assert client.post("/log", json={"item": "tea bag", "category": "ORGANIC"}).json()["ok"]
+    assert client.post("/log", json={"item": "x"}).status_code == 400

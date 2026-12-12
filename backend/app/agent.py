@@ -51,10 +51,24 @@ class GeminiProvider:
         from google import genai
         self.genai, self.client = genai, genai.Client(api_key=config.GEMINI_API_KEY)
 
-    def run(self, history, message, scan, tools: Tools, max_steps=5):
+    def phrase(self, text, lang="en", resolved=False):
+        """Re-word a rule-derived reply in the user's language; facts, bins and steps must not change. Falls back to the template."""
+        if lang == "en" and not resolved: return text
+        try:
+            names = {"en": "English", "hi": "Hindi", "mr": "Marathi"}
+            r = self.client.models.generate_content(model=config.GEMINI_MODEL, contents=(
+                f"Rewrite the following message in {names.get(lang, 'English')}. Keep every fact, bin name, step and the **bold** markers exactly; "
+                f"add nothing. Output only the message.\n\n{text}"))
+            return (r.text or "").strip() or text
+        except Exception:
+            return text
+
+    def run(self, history, message, scan, tools: Tools, max_steps=5, lang="en"):
         from google.genai import types
         decl = [types.FunctionDeclaration(name=t["name"], description=t["description"], parameters=t["parameters"]) for t in TOOL_SPECS]
-        cfg = types.GenerateContentConfig(system_instruction=SYSTEM + "\n" + _ctx(scan), tools=[types.Tool(function_declarations=decl)])
+        langname = {"hi": "Hindi", "mr": "Marathi"}.get(lang)
+        lang_rule = f"\nReply in {langname}; keep facts, bin names and steps exactly as the rules give them." if langname else ""
+        cfg = types.GenerateContentConfig(system_instruction=SYSTEM + "\n" + _ctx(scan) + lang_rule, tools=[types.Tool(function_declarations=decl)])
         contents = [types.Content(role=h["role"], parts=[types.Part(text=h["text"])]) for h in history]
         contents.append(types.Content(role="user", parts=[types.Part(text=message)]))
         used = []
@@ -76,7 +90,10 @@ class GeminiProvider:
 class OfflineProvider:
     """No-LLM fallback so the demo works without an API key. Keyword routing over the same tools."""
     name = "offline"
-    def run(self, history, message, scan, tools: Tools, max_steps=5):
+    def phrase(self, text, lang="en", resolved=False):
+        return text  # offline replies are English only
+
+    def run(self, history, message, scan, tools: Tools, max_steps=5, lang="en"):
         m, used = message.lower(), []
         if any(w in m for w in ("how much", "diversion", "co2", "impact", "stats", "metrics", "how many")):
             r = tools.get_metrics(); used.append("get_metrics")
