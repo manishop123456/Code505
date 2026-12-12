@@ -1,0 +1,106 @@
+"""Sustainability assistant. Provider-swappable: GeminiProvider (tool calling) or OfflineProvider (no LLM, keyword routing).
+The agent may answer disposal questions ONLY from get_disposal_rules output."""
+import json
+from . import config, metrics, rules
+
+SYSTEM = """You are a waste-sorting assistant for Mumbai, India (BMC / Solid Waste Management Rules 2016).
+STRICT RULES:
+- For ANY disposal question you MUST call get_disposal_rules and answer ONLY from what it returns.
+- If it returns found=false, say you don't have a rule for that item and suggest checking with BMC. Never guess or invent rules, bins, colours, collection points or phone numbers.
+- If a rule has needs_verification=true, say plainly that this detail is not yet verified as an official BMC rule.
+- If the last scan has needs_clarification=true or low confidence, ask the user what the item is before advising.
+- When the user says they disposed of / threw away something, call log_disposal. Use get_metrics for questions about stats.
+- Be brief and practical. Mention the bin (wet/dry/hazardous/e-waste/sanitary) and prep steps."""
+
+TOOL_SPECS = [
+    {"name": "classify_image", "description": "Get the classifier result for an uploaded scan.",
+     "parameters": {"type": "object", "properties": {"scan_id": {"type": "string"}}, "required": ["scan_id"]}},
+    {"name": "get_disposal_rules", "description": "Look up Mumbai disposal rules for an item (or category ORGANIC/RECYCLABLE/NON_RECYCLABLE).",
+     "parameters": {"type": "object", "properties": {"item": {"type": "string"}, "city": {"type": "string"}}, "required": ["item"]}},
+    {"name": "log_disposal", "description": "Record that the user disposed of an item.",
+     "parameters": {"type": "object", "properties": {"item": {"type": "string"}, "category": {"type": "string", "enum": config.CLASSES}}, "required": ["item", "category"]}},
+    {"name": "get_metrics", "description": "Get diversion metrics (counts, diversion rate, estimated CO2 saved).",
+     "parameters": {"type": "object", "properties": {}}},
+]
+
+
+class Tools:
+    def __init__(self, scans: dict):
+        self.scans = scans
+    def classify_image(self, scan_id: str):
+        s = self.scans.get(scan_id)
+        return s if s else {"error": "unknown scan_id"}
+    def get_disposal_rules(self, item: str, city: str = "Mumbai"): return rules.get_disposal_rules(item, city)
+    def log_disposal(self, item: str, category: str): return metrics.log_disposal(item, category)
+    def get_metrics(self): return metrics.get_metrics()
+    def call(self, name, args):
+        if name not in {t["name"] for t in TOOL_SPECS}: return {"error": f"unknown tool {name}"}
+        try: return getattr(self, name)(**(args or {}))
+        except TypeError as e: return {"error": str(e)}
+
+
+def _ctx(scan):
+    if not scan: return "No item has been scanned yet."
+    return (f"Last scan: scan_id={scan['scan_id']}, model category={scan['category']}, confidence={scan['confidence']}, "
+            f"needs_clarification={scan['needs_clarification']}. The model only knows 3 categories, not the exact item.")
+
+
+class GeminiProvider:
+    name = "gemini"
+    def __init__(self):
+        from google import genai
+        self.genai, self.client = genai, genai.Client(api_key=config.GEMINI_API_KEY)
+
+    def run(self, history, message, scan, tools: Tools, max_steps=5):
+        from google.genai import types
+        decl = [types.FunctionDeclaration(name=t["name"], description=t["description"], parameters=t["parameters"]) for t in TOOL_SPECS]
+        cfg = types.GenerateContentConfig(system_instruction=SYSTEM + "\n" + _ctx(scan), tools=[types.Tool(function_declarations=decl)])
+        contents = [types.Content(role=h["role"], parts=[types.Part(text=h["text"])]) for h in history]
+        contents.append(types.Content(role="user", parts=[types.Part(text=message)]))
+        used = []
+        for _ in range(max_steps):
+            resp = self.client.models.generate_content(model=config.GEMINI_MODEL, contents=contents, config=cfg)
+            parts = resp.candidates[0].content.parts or []
+            calls = [p.function_call for p in parts if p.function_call]
+            if not calls:
+                return "".join(p.text or "" for p in parts).strip() or "Sorry, I couldn't produce an answer.", used
+            contents.append(resp.candidates[0].content)
+            resp_parts = []
+            for fc in calls:
+                result = tools.call(fc.name, dict(fc.args or {})); used.append(fc.name)
+                resp_parts.append(types.Part.from_function_response(name=fc.name, response={"result": result}))
+            contents.append(types.Content(role="user", parts=resp_parts))
+        return "Sorry, I got stuck. Please rephrase.", used
+
+
+class OfflineProvider:
+    """No-LLM fallback so the demo works without an API key. Keyword routing over the same tools."""
+    name = "offline"
+    def run(self, history, message, scan, tools: Tools, max_steps=5):
+        m, used = message.lower(), []
+        if any(w in m for w in ("how much", "diversion", "co2", "impact", "stats", "metrics", "how many")):
+            r = tools.get_metrics(); used.append("get_metrics")
+            return (f"So far: {r['total_items']} items logged. Organic {r['totals']['ORGANIC']}, recyclable {r['totals']['RECYCLABLE']}, "
+                    f"non-recyclable {r['totals']['NON_RECYCLABLE']}. Diversion rate {r['diversion_rate']*100:.0f}%. "
+                    f"Estimated CO2 saved ~{r['co2_saved_kg_estimate']} kg (estimate, unverified factors)."), used
+        rule, _ = rules.find_rule(message)
+        if rule is None and scan and not scan["needs_clarification"] and any(w in m for w in ("this", "it", "that", "scanned", "dispose", "bin")):
+            rule, _ = rules.find_rule(scan["category"])
+        if rule is None:
+            if scan and scan["needs_clarification"]:
+                return (f"I'm not sure what that item is (confidence {scan['confidence']:.0%}). What is it - e.g. plastic bottle, "
+                        "food waste, chips packet? Then I can look up the Mumbai rule."), used
+            return "I don't have a rule for that in my Mumbai knowledge base, so I won't guess. Please check with BMC.", used
+        r = tools.get_disposal_rules(rule["item"]); used.append("get_disposal_rules")
+        txt = f"{r['item']}: put in the **{r['bin']}** bin. Steps: " + "; ".join(r["prep_steps"]) + "."
+        if r["dont"]: txt += " Don't: " + "; ".join(r["dont"]) + "."
+        if r["needs_verification"]: txt += " (Note: these details are not yet verified as official BMC rules.)"
+        if any(w in m for w in ("threw", "disposed", "dumped", "put it in", "binned")):
+            tools.log_disposal(r["item"], r["category"]); used.append("log_disposal"); txt += " Logged."
+        return txt, used
+
+
+def get_provider():
+    if config.LLM_PROVIDER == "gemini" and config.GEMINI_API_KEY:
+        return GeminiProvider()
+    return OfflineProvider()
