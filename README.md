@@ -2,6 +2,20 @@
 
 **Team Doctor Doom (TEAM11)** · Problem statement Code505 · Environment, Agriculture and Resource Management
 
+## In one paragraph
+Mumbai households are asked to segregate waste at source, but most people don't know which bin a greasy pizza box or a chips packet belongs in, and mixed waste contaminates recyclables.
+Point your phone at an item: a MobileNetV3 classifier says **organic, recyclable or non-recyclable**; if it isn't sure it **asks you** instead of guessing; an assistant then tells you
+the right bin under the **SWM Rules 2026 four streams** (wet, dry, sanitary, special care), answering **only from a rules file** and saying so when it has no rule. Every logged item feeds a live
+**diversion rate** and impact metrics; corrections you submit are saved as future training data. Works offline-first: no API key is needed for the demo.
+
+## Run it in 3 commands (Windows)
+```
+cd backend && py -m venv --system-site-packages .venv && .venv\Scripts\pip install -r requirements.txt   # once (needs CPU torch + torchvision)
+powershell -ExecutionPolicy Bypass -File scripts\start_backend.ps1                                        # starts the API, prints the phone URL
+backend\.venv\Scripts\python scripts\demo_check.py                                                      # 5-minute pre-demo check: PASS/FAIL per endpoint
+```
+API docs for judges: `http://localhost:8000/docs`. Frontend, Docker and hosting options: see "How to run" below and [docs/deploy.md](docs/deploy.md).
+
 ## Problem
 Contamination in municipal waste lowers recycling efficiency. Mumbai households must segregate waste at source under the
 Solid Waste Management Rules, 2016 (wet / dry / domestic hazardous), but people often don't know where an item goes.
@@ -151,6 +165,23 @@ npm run dev:lan
 ## Repo layout
 `model/` training, evaluation, notebook · `backend/` FastAPI, agent, rules, metrics · `frontend/` Next.js (TypeScript, Tailwind) · `docs/` eval results, demo script · `config/` class mapping · `data/splits/` split CSVs
 
+
+## Limitations (please read)
+- **Three coarse categories only.** The model predicts ORGANIC / RECYCLABLE / NON_RECYCLABLE, not the exact item; item-level labels do not exist in the dataset. The rules knowledge base supplies the specifics.
+- **NON_RECYCLABLE is the weakest class**: only 488 training images (from a different source than the other two), lowest precision on the test set. That is why uncertain NON_RECYCLABLE predictions go to a clarification dialogue.
+- **Validation vs test gap.** Validation macro-F1 (0.94) is much higher than test macro-F1 (see results). The likely cause (**untested**) is a distribution difference between the provided TRAIN and TEST folders.
+- **No evaluation on our own phone photos yet** (`docs/own_photos/` is empty), so real-world accuracy is unknown. The dataset images are web-scraped and often cleaner than a phone photo.
+- **Rules are a prototype.** Most rules are flagged `needs_verification`; they follow the SWM Rules 2026 as reported by secondary sources, not the official Gazette text, and list no bin colours, collection points or phone numbers.
+- **CO2 numbers are estimates** from placeholder emission factors (not sourced). The diversion rate is a simple (recyclable + organic) / total count of what users log.
+- **Gemini features** (item name, reuse idea, Hindi/Marathi replies) are only unit-tested with fakes; they were never run against the live API. Offline replies are English only.
+- Single-region prototype (Mumbai); anonymous device ids, no accounts; the Docker and free-hosting setups in `docs/deploy.md` are untested.
+
+## Credits and licences
+- **Team Doctor Doom (TEAM11)**, hackathon problem Code505 (Waste Sorting & Circular Economy Agent).
+- **Data** (web-scraped Kaggle datasets, licences not confirmed, prototype use only): "Waste Classification data" by Sashaank Sekar (`techsash`) for ORGANIC / RECYCLABLE, and the `trash` class of "Garbage Classification" (`mostafaabla`) for NON_RECYCLABLE. Links and details are in the Dataset section.
+- **Model:** torchvision MobileNetV3-Large pretrained weights (ImageNet), fine-tuned by us. **Software:** PyTorch, FastAPI, SQLAlchemy, Next.js, react-three-fiber.
+- **Rules sources:** Solid Waste Management Rules 2026 (MoEFCC), E-Waste (Management) Rules 2022; see [docs/rules_review.md](docs/rules_review.md).
+- Code in this repository is ours. No hosted third-party assets or brand logos are used.
 
 ## Team
 Team Doctor Doom (TEAM11)

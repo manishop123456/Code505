@@ -20,7 +20,7 @@ class Settings(BaseSettings):
     factors_path: Path = BACKEND / "config/emission_factors.json"
     llm_provider: str = "gemini"                                # gemini | offline (gemini needs GEMINI_API_KEY, else offline)
     gemini_api_key: str = ""
-    gemini_model: str = "gemini-2.5-flash"
+    gemini_model: str = "gemini-3.5-flash-lite"
     cors_origins: str = ""                                      # comma list; empty = "*" (dev only)
     admin_token: str = ""                                       # enables GET /admin/feedback/export (header X-Admin-Token)
     max_upload_bytes: int = 8 * 1024 * 1024

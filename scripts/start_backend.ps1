@@ -15,6 +15,7 @@ $Root = Split-Path -Parent $PSScriptRoot
 $Backend = Join-Path $Root "backend"
 $Py = Join-Path $Backend ".venv\Scripts\python.exe"
 $Model = Join-Path $Root "model\exported\model.torchscript.pt"
+$EnvFile = Join-Path $Backend ".env"
 
 function Fail($msg) { Write-Host "ERROR: $msg" -ForegroundColor Red; exit 1 }
 
@@ -42,6 +43,14 @@ if (-not (Test-Path $Model)) {
     Write-Host "model: $Model ($mb MB) OK" -ForegroundColor Green
 }
 
+# 3b) .env (API keys, CORS, admin token live here; it is git-ignored and never printed by this script)
+if (-not (Test-Path $EnvFile)) {
+    Fail "backend\.env not found. Create it once:  copy backend\.env.example backend\.env  (then add GEMINI_API_KEY if you have one; the offline assistant works without it)."
+}
+$envText = Get-Content $EnvFile -Raw
+$hasKey = $envText -match '(?m)^\s*GEMINI_API_KEY\s*=\s*\S'
+Write-Host ("env:   backend\.env found; Gemini key " + $(if ($hasKey) { "set (not shown)" } else { "not set -> offline assistant" })) -ForegroundColor DarkGray
+
 # 4) port free?
 $busy = Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue
 if ($busy) { Fail "Port $Port is already in use (process id $($busy[0].OwningProcess)). Stop it or use -Port <other>." }
@@ -55,6 +64,15 @@ try {
 if (-not $ip) {
     $ip = (Get-NetIPAddress -AddressFamily IPv4 | Where-Object { $_.IPAddress -notlike "127.*" -and $_.IPAddress -notlike "169.254.*" } | Select-Object -First 1).IPAddress
 }
+
+# 5b) CORS: always allow localhost + THIS laptop's current LAN IP on the frontend port (3000), so a changed Wi-Fi/IP at the venue still works. Never "*".
+$feOrigin = if ($ip) { "http://${ip}:3000" } else { $null }
+$m = [regex]::Match($envText, '(?m)^\s*CORS_ORIGINS\s*=\s*(\S+)')
+$origins = if ($m.Success) { @($m.Groups[1].Value -split ",") } else { @("http://localhost:3000", "http://127.0.0.1:3000") }
+if ($feOrigin -and ($origins -notcontains $feOrigin)) { $origins += $feOrigin }
+$origins = @($origins | Where-Object { $_ -and $_ -ne "*" })
+$env:CORS_ORIGINS = ($origins -join ",")
+Write-Host ("cors:  " + $env:CORS_ORIGINS) -ForegroundColor DarkGray
 
 Write-Host ""
 Write-Host "================ CODE505 BACKEND ================" -ForegroundColor Cyan
