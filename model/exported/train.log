@@ -1,0 +1,17 @@
+device cpu
+train counts {'ORGANIC': 10412, 'RECYCLABLE': 8490, 'NON_RECYCLABLE': 488}
+{'epoch': 1, 'train_loss': 0.49951875960826875, 'val_loss': 0.2296141215881636, 'val_acc': 0.9322674418604651, 'val_macro_f1': 0.8922450646663229, 'val_recall': {'ORGANIC': 0.9281, 'RECYCLABLE': 0.9406, 'NON_RECYCLABLE': 0.8857}} 483s
+{'epoch': 2, 'train_loss': 0.33458908200263976, 'val_loss': 0.23413527115832927, 'val_acc': 0.9229651162790697, 'val_macro_f1': 0.8400309290475853, 'val_recall': {'ORGANIC': 0.9243, 'RECYCLABLE': 0.9479, 'NON_RECYCLABLE': 0.5429}} 386s
+{'epoch': 3, 'train_loss': 0.32160025483369825, 'val_loss': 0.25160652676294015, 'val_acc': 0.9107558139534884, 'val_macro_f1': 0.8302089745553531, 'val_recall': {'ORGANIC': 0.9145, 'RECYCLABLE': 0.9332, 'NON_RECYCLABLE': 0.5238}} 410s
+{'epoch': 4, 'train_loss': 0.3159973835349083, 'val_loss': 0.22513698984024136, 'val_acc': 0.9279069767441861, 'val_macro_f1': 0.9034836885362019, 'val_recall': {'ORGANIC': 0.9085, 'RECYCLABLE': 0.9539, 'NON_RECYCLABLE': 0.8952}} 464s
+{'epoch': 5, 'train_loss': 0.29345311588048933, 'val_loss': 0.1870618052087551, 'val_acc': 0.9421511627906977, 'val_macro_f1': 0.9205730507073447, 'val_recall': {'ORGANIC': 0.9358, 'RECYCLABLE': 0.9533, 'NON_RECYCLABLE': 0.8952}} 557s
+{'epoch': 6, 'train_loss': 0.27565351730585097, 'val_loss': 0.17478232295360677, 'val_acc': 0.9468023255813953, 'val_macro_f1': 0.9169319787634541, 'val_recall': {'ORGANIC': 0.9467, 'RECYCLABLE': 0.9553, 'NON_RECYCLABLE': 0.8286}} 432s
+{'epoch': 7, 'train_loss': 0.25626858401298525, 'val_loss': 0.1590618885360485, 'val_acc': 0.9488372093023256, 'val_macro_f1': 0.932065350098484, 'val_recall': {'ORGANIC': 0.9418, 'RECYCLABLE': 0.9633, 'NON_RECYCLABLE': 0.8667}} 371s
+{'epoch': 8, 'train_loss': 0.23718893718719483, 'val_loss': 0.1438254899237045, 'val_acc': 0.9520348837209303, 'val_macro_f1': 0.9376800848847014, 'val_recall': {'ORGANIC': 0.9428, 'RECYCLABLE': 0.968, 'NON_RECYCLABLE': 0.8857}} 384s
+{'epoch': 9, 'train_loss': 0.22837307929992676, 'val_loss': 0.13607149541724559, 'val_acc': 0.9593023255813954, 'val_macro_f1': 0.9429356963636875, 'val_recall': {'ORGANIC': 0.9603, 'RECYCLABLE': 0.9626, 'NON_RECYCLABLE': 0.8952}} 391s
+{'epoch': 10, 'train_loss': 0.22029536545276643, 'val_loss': 0.13793298045909683, 'val_acc': 0.9578488372093024, 'val_macro_f1': 0.9433394112893247, 'val_recall': {'ORGANIC': 0.9548, 'RECYCLABLE': 0.966, 'NON_RECYCLABLE': 0.8952}} 389s
+C:\Users\manis\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\torch\jit\_trace.py:1000: FutureWarning: `torch.jit.trace` is not supported in Python 3.14+ and may break. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+C:\Users\manis\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\torch\jit\_trace.py:1139: FutureWarning: `torch.jit.trace_method` is not supported in Python 3.14+ and may break. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+saved C:\Users\manis\Videos\TCSC\sab saman\vs code projects\Code505\model\exported

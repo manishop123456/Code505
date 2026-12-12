@@ -17,7 +17,7 @@ Possible conflict: `README.md` (edited here: dataset section only) and `.gitigno
 | `README.md` | Real split counts; dataset sources; licences marked "not confirmed" with the Kaggle URLs. |
 
 ## Not on this branch / still pending
-- **No trained weights and no real metrics.** `docs/eval.md` and the README "Model results" section are still placeholders until the Colab run is done. The backend still uses the dummy classifier until `model/exported/model.torchscript.pt` exists.
+- **Real weights and metrics exist** (local CPU run, test macro-F1 0.831; see README "Model results" and `docs/eval.md`). `model/exported/model.torchscript.pt` is committed, so the backend uses it instead of the dummy classifier. `docs/own_photos/` is still empty, so own-photo evaluation has not been run.
 - `code505_data.zip` (225 MB) exists locally at the repo root but is not committed.
 - Dataset licences are unconfirmed (see README).
 

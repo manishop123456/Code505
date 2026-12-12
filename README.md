@@ -58,13 +58,36 @@ flowchart LR
   All 697 trash images decoded and none duplicated another image. NON_RECYCLABLE is about 21x smaller than ORGANIC in training, which is why we use a weighted sampler and stronger augmentation for it.
 
 ## Model results
-> **PLACEHOLDER - no real training run yet.** This section is filled only from `docs/eval.md`, which `model/evaluate.py` generates from the
-> held-out TEST split. Until then the backend uses a clearly flagged dummy classifier (`/health` shows `is_dummy_model: true`, and the UI shows a "demo model" badge).
+Held-out **TEST** split (2,617 images, never used for training or checkpoint selection). Numbers copied from [docs/eval.md](docs/eval.md), produced by `model/evaluate.py`:
 
-_Results will go here (per-class precision/recall/F1, macro-F1, confusion matrix) - copied from `docs/eval.md`, never typed by hand._
+| Class | Precision | Recall | F1 | Support |
+|---|---|---|---|---|
+| ORGANIC | 0.919 | 0.975 | 0.946 | 1401 |
+| RECYCLABLE | 0.951 | 0.824 | 0.883 | 1112 |
+| NON_RECYCLABLE | 0.539 | 0.865 | 0.664 | 104 |
+
+**Macro-F1 0.831**, overall accuracy 0.906 (secondary, classes are imbalanced).
+
+Confusion matrix (rows = true, columns = predicted): see [docs/confusion_matrix.png](docs/confusion_matrix.png).
+
+| | ORGANIC | RECYCLABLE | NON_RECYCLABLE |
+|---|---|---|---|
+| ORGANIC | 1366 | 35 | 0 |
+| RECYCLABLE | 119 | 916 | 77 |
+| NON_RECYCLABLE | 2 | 12 | 90 |
+
+What the numbers say (and don't):
+- The weakest result is NON_RECYCLABLE **precision (0.539)**: 77 RECYCLABLE test items were predicted NON_RECYCLABLE. Recall on that class is 0.865, but it has only 104 test images (488 train), so its figures are noisy.
+- Validation macro-F1 of the chosen checkpoint (epoch 10) was 0.943 (`model/exported/train_history.json`), noticeably higher than the 0.831 test macro-F1. We did not investigate why. One untested possibility is that the provided TEST images differ in distribution from TRAIN; we have not verified that.
+- NON_RECYCLABLE images come from a different source (Kaggle `garbage_classification/trash`) than ORGANIC/RECYCLABLE, so the classifier may partly learn dataset style; own-photo evaluation (`model/eval_own_photos.py`) is meant to check this but **has not been run: `docs/own_photos/` is empty**.
+- Fine-grained (item-level) metrics are not reported because the dataset has no fine-grained labels.
+
+Training run (CPU, local; Colab was skipped): MobileNetV3-Large, first 8 of 17 feature blocks frozen for CPU speed, batch 32, AdamW + OneCycle (peak lr 1e-3),
+label smoothing 0.05, 8,000 class-balanced samples per epoch, max 10 epochs with early stopping on validation macro-F1 (patience 3; it did not trigger, the run used all 10 epochs),
+checkpoint after every epoch. About 7 minutes per epoch. The cap of 10 epochs was a time budget, and validation macro-F1 was still creeping up at epoch 10 (0.9429 at epoch 9, 0.9433 at epoch 10), so more epochs might help; we did not test that.
 
 Method: transfer learning from torchvision pretrained MobileNetV3-Large, stratified splits, WeightedRandomSampler plus stronger augmentation for the
-minority NON_RECYCLABLE class, best checkpoint chosen by validation macro-F1, TorchScript export. Train on Colab GPU with `model/train_colab.ipynb`.
+minority NON_RECYCLABLE class, best checkpoint chosen by validation macro-F1, TorchScript export. A Colab GPU notebook (`model/train_colab.ipynb`) is also provided; the reported run used CPU instead.
 `model/eval_own_photos.py` checks the model on our own phone photos (`docs/own_photos/`) to catch dataset-shortcut learning.
 
 ## Impact metrics
