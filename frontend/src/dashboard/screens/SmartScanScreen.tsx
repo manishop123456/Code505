@@ -22,12 +22,12 @@ import {
 } from '../../api/client';
 import { ScannerOrb } from '../components/ScannerOrb';
 import { CATEGORY_THEME } from '../components/categoryStyles';
-import sample1 from '../../assets/images/waste_organic_coffee_1797064522983.jpg';
-import sample2 from '../../assets/images/waste_recyclable_bottle_1797064524691.jpg';
-import sample3 from '../../assets/images/waste_recyclable_cardboard_1797070387266.jpg';
-import sample4 from '../../assets/images/waste_nonrecyclable_cup_1797064525400.jpg';
-import sample5 from '../../assets/images/waste_ambiguous_packaging_1797064525385.jpg';
-import sample6 from '../../assets/images/waste_organic_produce_1797070384551.jpg';
+import sample1 from '../../assets/samples/sample-1.jpg';
+import sample2 from '../../assets/samples/sample-2.jpg';
+import sample3 from '../../assets/samples/sample-3.jpg';
+import sample4 from '../../assets/samples/sample-4.jpg';
+import sample5 from '../../assets/samples/sample-5.jpg';
+import sample6 from '../../assets/samples/sample-6.jpg';
 import {
   BackendHealth,
   DisposalRule,
@@ -66,13 +66,14 @@ const ANALYSIS_STEPS = [
   'DISPOSAL GUIDANCE',
 ] as const;
 
+// Real photos from our held-out test split (prototype use). `expected` is the dataset's own label.
 const SAMPLE_PHOTOS = [
-  { id: 's1', label: 'Sample 1', src: sample1 },
-  { id: 's2', label: 'Sample 2', src: sample2 },
-  { id: 's3', label: 'Sample 3', src: sample3 },
-  { id: 's4', label: 'Sample 4', src: sample4 },
-  { id: 's5', label: 'Sample 5', src: sample5 },
-  { id: 's6', label: 'Sample 6', src: sample6 },
+  { id: 's1', label: 'Sample 1', src: sample1, expected: 'Organic' },
+  { id: 's2', label: 'Sample 2', src: sample2, expected: 'Organic' },
+  { id: 's3', label: 'Sample 3', src: sample3, expected: 'Recyclable' },
+  { id: 's4', label: 'Sample 4', src: sample4, expected: 'Recyclable' },
+  { id: 's5', label: 'Sample 5', src: sample5, expected: 'Non-recyclable' },
+  { id: 's6', label: 'Sample 6', src: sample6, expected: 'Recyclable' },
 ];
 
 export const SmartScanScreen: React.FC<SmartScanScreenProps> = ({
@@ -122,6 +123,7 @@ export const SmartScanScreen: React.FC<SmartScanScreenProps> = ({
 
   // Log disposal confirmation
   const [isLogging, setIsLogging] = useState(false);
+  const [expected, setExpected] = useState<{ scanId: string; label: string } | null>(null);
   const [logToast, setLogToast] = useState<string | null>(null);
 
   const explainAllowed =
@@ -207,7 +209,7 @@ export const SmartScanScreen: React.FC<SmartScanScreenProps> = ({
     setErrorMessage('The camera is not ready yet. Try again in a moment.');
   };
 
-  const handleIncomingFile = async (file: File) => {
+  const handleIncomingFile = async (file: File, expectedLabel: string | null = null) => {
     setErrorMessage(null);
     setCheckedSteps({});
     setExplainData(null);
@@ -229,6 +231,7 @@ export const SmartScanScreen: React.FC<SmartScanScreenProps> = ({
 
       setAnalysisStep(2);
       const result = await predictImage(processed.file, processed.previewUrl);
+      setExpected(expectedLabel ? { scanId: result.scan_id, label: expectedLabel } : null);
 
       timersRef.current.push(
         window.setTimeout(() => {
@@ -254,12 +257,12 @@ export const SmartScanScreen: React.FC<SmartScanScreenProps> = ({
     }
   };
 
-  const handleSelectSamplePhoto = async (src: string, label: string) => {
+  const handleSelectSamplePhoto = async (src: string, label: string, expectedLabel: string) => {
     setErrorMessage(null);
     try {
       const res = await fetch(src);
       const blob = await res.blob();
-      await handleIncomingFile(new File([blob], `${label.toLowerCase().replace(' ', '-')}.jpg`, { type: blob.type || 'image/jpeg' }));
+      await handleIncomingFile(new File([blob], `${label.toLowerCase().replace(' ', '-')}.jpg`, { type: blob.type || 'image/jpeg' }), expectedLabel);
     } catch {
       setErrorMessage('Could not load that sample photo.');
     }
@@ -372,7 +375,7 @@ export const SmartScanScreen: React.FC<SmartScanScreenProps> = ({
         {/* Sample photos (sent to the real model through /predict) */}
         <div className="space-y-1.5">
           <p className="text-[11px] text-zinc-500 lg:text-right">
-            Or try a sample photo (classified by the real model)
+            Sample photos from our test split (classified by the real model)
           </p>
           <div className="flex flex-wrap items-center gap-2 lg:justify-end">
             {SAMPLE_PHOTOS.map((p) => (
@@ -380,7 +383,7 @@ export const SmartScanScreen: React.FC<SmartScanScreenProps> = ({
                 key={p.id}
                 type="button"
                 disabled={isAnalyzing}
-                onClick={() => void handleSelectSamplePhoto(p.src, p.label)}
+                onClick={() => void handleSelectSamplePhoto(p.src, p.label, p.expected)}
                 className="flex items-center gap-2 pr-3 rounded-xl text-xs font-medium border border-white/15 bg-[#0B0D10] text-zinc-200 hover:bg-white/10 transition-all whitespace-nowrap cursor-pointer disabled:opacity-50 overflow-hidden"
               >
                 <img src={p.src} alt="" className="w-9 h-9 object-cover" />
@@ -865,6 +868,15 @@ export const SmartScanScreen: React.FC<SmartScanScreenProps> = ({
                     </div>
                   </div>
                 </div>
+              )}
+
+              {expected && expected.scanId === activeScan.scan_id && (
+                <p className="font-mono text-[11px] tracking-wider text-zinc-300 -mt-3">
+                  EXPECTED (dataset label): <span className="text-white">{expected.label}</span> · MODEL:{' '}
+                  <span className="text-white">
+                    {activeScan.needs_clarification ? 'NOT SURE, ASKS' : activeScan.category}
+                  </span>
+                </p>
               )}
 
               {/* Alternative Predictions */}
