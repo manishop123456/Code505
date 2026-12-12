@@ -18,4 +18,6 @@ import json as _json
 _TH = BACKEND / "config/thresholds.json"
 # Extra threshold for NON_RECYCLABLE (tuned on the validation split only, see model/tune_threshold.py). Env overrides the file.
 NONREC_THRESHOLD = float(os.getenv("NONREC_THRESHOLD", _json.loads(_TH.read_text())["NON_RECYCLABLE"] if _TH.exists() else 0.0))
+FEEDBACK_DIR = Path(os.getenv("FEEDBACK_DIR", ROOT / "data/feedback"))  # git-ignored
+IMAGE_CACHE_MAX = int(os.getenv("IMAGE_CACHE_MAX", "50"))
 CLASSES = ["ORGANIC", "RECYCLABLE", "NON_RECYCLABLE"]

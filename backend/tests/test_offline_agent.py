@@ -203,3 +203,48 @@ def test_log_with_scan_id_and_rule_id_returns_metrics():
 def test_log_legacy_body_still_works_and_requires_category():
     assert client.post("/log", json={"item": "tea bag", "category": "ORGANIC"}).json()["ok"]
     assert client.post("/log", json={"item": "x"}).status_code == 400
+
+
+# ---- B3: /feedback ----
+def _png():
+    import io
+    from PIL import Image
+    b = io.BytesIO(); Image.new("RGB", (32, 32), (10, 200, 30)).save(b, "PNG"); return b.getvalue()
+
+
+def test_feedback_saves_image_and_counts(tmp_path, monkeypatch):
+    from app import config
+    monkeypatch.setattr(config, "FEEDBACK_DIR", tmp_path)
+    p = client.post("/predict", files={"file": ("a.png", _png(), "image/png")}).json()
+    n0 = metrics.get_metrics()["feedback_count"]
+    r = client.post("/feedback", json={"scan_id": p["scan_id"], "correct_category": "recyclable"})
+    assert r.status_code == 200 and r.json() == {"ok": True, "feedback_count": n0 + 1}
+    assert (tmp_path / "RECYCLABLE" / f"{p['scan_id']}.jpg").exists()
+    assert metrics.get_metrics()["feedback_count"] == n0 + 1
+
+
+def test_feedback_rejects_bad_category_and_unknown_scan(tmp_path, monkeypatch):
+    from app import config
+    monkeypatch.setattr(config, "FEEDBACK_DIR", tmp_path)
+    p = client.post("/predict", files={"file": ("a.png", _png(), "image/png")}).json()
+    assert client.post("/feedback", json={"scan_id": p["scan_id"], "correct_category": "metal"}).status_code == 400
+    assert client.post("/feedback", json={"scan_id": "nope", "correct_category": "ORGANIC"}).status_code == 404
+    assert not any(tmp_path.iterdir())
+
+
+def test_rules_list_without_item_and_lookup_with_item():
+    lst = client.get("/rules").json()
+    assert lst["count"] == len(lst["rules"]) == 29 and {r["bin"] for r in lst["rules"]} == {"wet", "dry", "sanitary", "special care"}
+    assert client.get("/rules", params={"item": "battery"}).json()["bin"] == "special care"
+
+
+def test_health_flags_and_metrics_contract_aliases():
+    h = client.get("/health").json()
+    assert h["gemini_enabled"] is False and h["explain_enabled"] in (True, False)
+    m = client.get("/metrics").json()
+    assert set(m["counts"]) == {"organic", "recyclable", "non_recyclable"} and m["total"] == m["total_items"] and "co2_saved_kg" in m
+
+
+def test_predict_has_gemini_only_fields_as_null():
+    p = client.post("/predict", files={"file": ("a.png", _png(), "image/png")}).json()
+    assert p["item_name"] is None and p["reuse_idea"] is None

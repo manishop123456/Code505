@@ -3,6 +3,7 @@ from . import config
 
 _DATA = json.loads(config.RULES_PATH.read_text(encoding="utf-8"))
 RULES = _DATA["rules"]
+FRAMEWORK = _DATA["framework"]
 GENERIC = {"ORGANIC": "generic_organic", "RECYCLABLE": "generic_recyclable", "NON_RECYCLABLE": "generic_non_recyclable"}
 
 

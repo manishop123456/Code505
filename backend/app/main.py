@@ -1,4 +1,5 @@
-import uuid
+import io, uuid
+from PIL import Image
 from collections import OrderedDict
 from fastapi import FastAPI, File, UploadFile, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -10,6 +11,7 @@ app = FastAPI(title="Waste Sorting & Circular Economy Agent")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 clf = Classifier()
 provider = agent.get_provider()
+IMAGES: "OrderedDict[str, bytes]" = OrderedDict()  # scan_id -> original image bytes (bounded) for /feedback and /explain
 SCANS: "OrderedDict[str, dict]" = OrderedDict()   # scan_id -> prediction (prototype in-memory store)
 SESSIONS: dict[str, list] = {}
 CLARIFY: dict[tuple, dict] = {}  # (session_id, scan_id) -> dialogue state
@@ -19,7 +21,8 @@ STARTER_CHIPS = ["Where does a greasy pizza box go?", "How do I dispose of a bat
 @app.get("/health")
 def health():
     return {"ok": True, "model": clf.name, "is_dummy_model": clf.is_dummy, "llm_provider": provider.name,
-            "confidence_threshold": config.CONF_THRESHOLD}
+            "confidence_threshold": config.CONF_THRESHOLD, "nonrec_threshold": config.NONREC_THRESHOLD,
+            "gemini_enabled": provider.name == "gemini", "explain_enabled": False}
 
 
 @app.post("/predict")
@@ -31,7 +34,10 @@ async def predict(file: UploadFile = File(...)):
         raise HTTPException(400, "Could not read that image.")
     res["scan_id"] = uuid.uuid4().hex[:12]
     SCANS[res["scan_id"]] = res
+    IMAGES[res["scan_id"]] = data
+    while len(IMAGES) > config.IMAGE_CACHE_MAX: IMAGES.popitem(last=False)
     while len(SCANS) > 200: SCANS.popitem(last=False)
+    res.setdefault("item_name", None); res.setdefault("reuse_idea", None)  # filled by Gemini only (B5)
     res["rules"] = rules.get_disposal_rules(res["category"]) if not res["needs_clarification"] else None
     return res
 
@@ -88,8 +94,29 @@ def log(body: LogIn):
     return {**r, "metrics": metrics.get_metrics()}
 
 
+class FeedbackIn(BaseModel):
+    scan_id: str
+    correct_category: str
+
+
+@app.post("/feedback")
+def feedback(body: FeedbackIn):
+    cat = body.correct_category.strip().upper().replace("-", "_").replace(" ", "_")
+    if cat not in config.CLASSES: raise HTTPException(400, f"correct_category must be one of {config.CLASSES}")
+    data, scan = IMAGES.get(body.scan_id), SCANS.get(body.scan_id)
+    if data is None or scan is None: raise HTTPException(404, "Unknown or expired scan_id; scan the item again.")
+    d = config.FEEDBACK_DIR / cat; d.mkdir(parents=True, exist_ok=True)
+    path = d / f"{body.scan_id}.jpg"
+    Image.open(io.BytesIO(data)).convert("RGB").save(path, "JPEG", quality=92)  # re-encoded: drops EXIF (e.g. GPS)
+    n = metrics.add_feedback(body.scan_id, scan["category"], cat, str(path))
+    return {"ok": True, "feedback_count": n}
+
+
 @app.get("/rules")
-def get_rules(item: str, city: str = "Mumbai"):
+def get_rules(item: str | None = None, city: str = "Mumbai"):
+    """With ?item=... : look one item/category up. Without it: list every rule (full objects)."""
+    if item is None:
+        return {"city": "Mumbai", "framework": rules.FRAMEWORK, "count": len(rules.RULES), "rules": rules.RULES}
     return rules.get_disposal_rules(item, city)
 
 
