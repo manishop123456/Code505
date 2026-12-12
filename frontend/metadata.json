@@ -1,0 +1,6 @@
+{
+  "name": "Code505 – Waste Sorting & Circular Economy Agent",
+  "description": "An interactive visual prototype for AI-powered waste classification, circular economy guidance, and sustainability impact analytics by Doctor Doom – TEAM11.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
