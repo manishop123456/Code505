@@ -1,0 +1,115 @@
+"""Offline (no LLM, no API key) provider + Tools tests. Everything here runs without network."""
+import os, tempfile
+os.environ["DB_PATH"] = os.path.join(tempfile.mkdtemp(), "offline.db")
+os.environ["LLM_PROVIDER"] = "offline"
+import pytest
+from fastapi.testclient import TestClient
+from app import agent, metrics
+from app.main import app
+
+client = TestClient(app)
+SCAN_OK = {"scan_id": "s1", "category": "RECYCLABLE", "confidence": 0.93, "needs_clarification": False}
+SCAN_LOW = {"scan_id": "s2", "category": "ORGANIC", "confidence": 0.41, "needs_clarification": True}
+
+
+def run(msg, scan=None):
+    tools = agent.Tools({s["scan_id"]: s for s in (SCAN_OK, SCAN_LOW)})
+    return agent.OfflineProvider().run([], msg, scan, tools)
+
+
+def test_get_provider_without_key_is_offline(monkeypatch):
+    monkeypatch.setattr(agent.config, "GEMINI_API_KEY", "")
+    assert agent.get_provider().name == "offline"
+
+
+def test_get_provider_with_key_is_gemini(monkeypatch):
+    monkeypatch.setattr(agent.config, "GEMINI_API_KEY", "dummy-key-not-used")
+    monkeypatch.setattr(agent.config, "LLM_PROVIDER", "gemini")
+    assert agent.get_provider().name == "gemini"
+
+
+@pytest.mark.parametrize("msg,bin_", [
+    ("how do I dispose a glass bottle?", "dry"),
+    ("where does a banana peel go", "wet"),
+    ("what about old batteries", "hazardous"),
+    ("my old phone charger", "e-waste"),
+    ("sanitary pad disposal", "sanitary"),
+])
+def test_item_lookup_returns_expected_bin(msg, bin_):
+    reply, used = run(msg)
+    assert f"**{bin_}**" in reply and used == ["get_disposal_rules"]
+
+
+def test_unknown_item_refuses_instead_of_guessing():
+    reply, used = run("how do I dispose a hoverboard?")
+    assert "won't guess" in reply and used == []
+
+
+def test_unverified_rule_is_disclosed():
+    reply, _ = run("how do I dispose a plastic bottle?")
+    assert "not yet verified" in reply
+
+
+def test_verified_rule_has_no_unverified_note():
+    reply, _ = run("what do I do with food waste?")
+    assert "not yet verified" not in reply
+
+
+def test_low_confidence_scan_asks_user_what_it_is():
+    reply, used = run("how do I dispose of this?", scan=SCAN_LOW)
+    assert "What is it" in reply and used == []
+
+
+def test_confident_scan_uses_category_rule_for_this():
+    reply, used = run("how do I dispose of this?", scan=SCAN_OK)
+    assert "**dry**" in reply and used == ["get_disposal_rules"]
+
+
+def test_specific_item_beats_scan_category():
+    reply, _ = run("is this a battery?", scan=SCAN_OK)
+    assert "hazardous" in reply
+
+
+def test_metrics_question_calls_get_metrics():
+    reply, used = run("how are you doing on recycling today? show my stats")
+    assert used == ["get_metrics"] and "Diversion rate" in reply and "estimate" in reply
+
+
+def test_disposed_phrase_logs_item():
+    before = metrics.get_metrics()["total_items"]
+    reply, used = run("I threw the glass bottle away")
+    assert "log_disposal" in used and "Logged" in reply
+    assert metrics.get_metrics()["total_items"] == before + 1
+
+
+def test_tools_reject_unknown_tool_and_bad_args():
+    t = agent.Tools({})
+    assert "error" in t.call("drop_database", {})
+    assert "error" in t.call("get_disposal_rules", {"wrong_arg": 1})
+    assert t.call("classify_image", {"scan_id": "nope"}) == {"error": "unknown scan_id"}
+    assert t.call("log_disposal", {"item": "x", "category": "BOGUS"})["ok"] is False
+
+
+def test_tool_specs_cover_required_tools():
+    assert {t["name"] for t in agent.TOOL_SPECS} == {"classify_image", "get_disposal_rules", "log_disposal", "get_metrics"}
+
+
+def test_chat_endpoint_keeps_history_and_reports_provider():
+    r = client.post("/chat", json={"message": "how do I dispose a metal can?", "session_id": "t1"}).json()
+    assert r["provider"] == "offline" and "dry" in r["reply"]
+    r2 = client.post("/chat", json={"message": "and a newspaper?", "session_id": "t1"}).json()
+    assert "dry" in r2["reply"]
+
+
+def test_chat_falls_back_when_primary_provider_raises(monkeypatch):
+    class Boom:
+        name = "gemini"
+        def run(self, *a, **k): raise RuntimeError("API down")
+    import app.main as m
+    monkeypatch.setattr(m, "provider", Boom())
+    r = client.post("/chat", json={"message": "where does a banana peel go", "session_id": "t2"}).json()
+    assert "wet" in r["reply"] and "fallback:offline" in r["tools_used"]
+
+
+def test_chat_validates_input():
+    assert client.post("/chat", json={}).status_code == 422

@@ -44,3 +44,7 @@ def test_chat_only_from_rules():
     assert "dry" in r["reply"] and "get_disposal_rules" in r["tools_used"]
     r = c.post("/chat", json={"message": "what about a quantum toaster?"}).json()
     assert "won't guess" in r["reply"]
+
+def test_rules_exact_id_and_generic_display_name():
+    assert rules.get_disposal_rules("generic_recyclable")["found"] is True
+    assert rules.get_disposal_rules("Recyclable dry waste (general)")["bin"] == "dry"

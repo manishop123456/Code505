@@ -13,6 +13,9 @@ def find_rule(item: str):
     """Return (rule, how) for a free-text item or a category name; (None, None) if nothing matches."""
     q = _norm(item)
     if not q: return None, None
+    for r in RULES:  # exact rule id or exact display name (also covers the generic per-category rules)
+        if item.strip().lower() in (r["id"], r["item"].lower()):
+            return r, "exact"
     up = item.strip().upper().replace("-", "_").replace(" ", "_")
     if up in GENERIC:
         return next(r for r in RULES if r["id"] == GENERIC[up]), "category"

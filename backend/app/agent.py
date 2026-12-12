@@ -91,7 +91,9 @@ class OfflineProvider:
                 return (f"I'm not sure what that item is (confidence {scan['confidence']:.0%}). What is it - e.g. plastic bottle, "
                         "food waste, chips packet? Then I can look up the Mumbai rule."), used
             return "I don't have a rule for that in my Mumbai knowledge base, so I won't guess. Please check with BMC.", used
-        r = tools.get_disposal_rules(rule["item"]); used.append("get_disposal_rules")
+        r = tools.get_disposal_rules(rule["id"]); used.append("get_disposal_rules")
+        if not r.get("found"):
+            return "I don't have a rule for that in my Mumbai knowledge base, so I won't guess. Please check with BMC.", used
         txt = f"{r['item']}: put in the **{r['bin']}** bin. Steps: " + "; ".join(r["prep_steps"]) + "."
         if r["dont"]: txt += " Don't: " + "; ".join(r["dont"]) + "."
         if r["needs_verification"]: txt += " (Note: these details are not yet verified as official BMC rules.)"
