@@ -9,12 +9,7 @@ import {
   getUserProfile,
   logDisposal,
 } from '../api/client';
-import { adapterGetMetrics } from '../api/frontendAdapter';
-import { GlobalStatisticsResponse, MetricsResponse } from '../api/types';
-import {
-  DEMO_SCAN_PRESETS,
-  computeDemoProfile,
-} from './data/mumbaiRulesAndFaq';
+import { GlobalStatisticsResponse } from '../api/types';
 import { DashboardShell } from './components/DashboardShell';
 import { AccountScreen } from './screens/AccountScreen';
 import { AssistantScreen } from './screens/AssistantScreen';
@@ -83,14 +78,9 @@ export const DashboardApp: React.FC<DashboardAppProps> = ({
   );
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [rules, setRules] = useState<DisposalRule[]>([]);
-  const [metrics, setMetrics] = useState<MetricsResponse>(() =>
-    adapterGetMetrics()
-  );
-  const [feedbackCount, setFeedbackCount] = useState(0);
+  const [offline, setOffline] = useState(false);
 
-  const [activeScan, setActiveScan] = useState<PredictResponse | null>(
-    DEMO_SCAN_PRESETS[0]
-  );
+  const [activeScan, setActiveScan] = useState<PredictResponse | null>(null);
   const [loggedScanIds, setLoggedScanIds] = useState<string[]>([]);
   const [chatSessionId, setChatSessionId] = useState<string | null>(null);
   const [chatMessages, setChatMessages] = useState<DashboardChatMessage[]>([]);
@@ -109,116 +99,74 @@ export const DashboardApp: React.FC<DashboardAppProps> = ({
     });
   }, []);
 
+  const refresh = useCallback(async () => {
+    const [me, hist, globalData] = await Promise.allSettled([
+      getUserProfile(),
+      getScanHistory(50),
+      getGlobalStatistics(),
+    ]);
+    if (me.status === 'fulfilled') setProfile(me.value);
+    if (hist.status === 'fulfilled') {
+      setHistory(hist.value);
+      setLoggedScanIds(
+        hist.value.filter((i) => i.confirmed_disposal).map((i) => i.scan_id)
+      );
+    }
+    if (globalData.status === 'fulfilled') setGlobalStats(globalData.value);
+    const allFailed = [me, hist, globalData].every((r) => r.status === 'rejected');
+    setOffline(allFailed);
+  }, []);
+
   useEffect(() => {
     let mounted = true;
     async function bootstrap() {
       setIsLoadingData(true);
-      try {
-        const [h, me, hist, rls, met, globalData] = await Promise.all([
-          getHealth(),
-          getUserProfile(),
-          getScanHistory(20),
-          getDisposalRules(),
-          getMetrics(),
-          getGlobalStatistics(),
-        ]);
-        if (!mounted) return;
-        setHealth(h);
-        setProfile(me);
-        setHistory(hist);
-        setLoggedScanIds(
-          hist.filter((i) => i.confirmed_disposal).map((i) => i.scan_id)
-        );
-        setRules(rls);
-        setMetrics(met);
-        setGlobalStats(globalData);
-      } finally {
-        if (mounted) setIsLoadingData(false);
-      }
+      const [h, rls] = await Promise.allSettled([getHealth(), getDisposalRules()]);
+      if (!mounted) return;
+      if (h.status === 'fulfilled') setHealth(h.value);
+      if (rls.status === 'fulfilled') setRules(rls.value);
+      await refresh();
+      if (h.status === 'rejected') setOffline(true);
+      if (mounted) setIsLoadingData(false);
     }
     void bootstrap();
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [refresh]);
 
   const handleScanCompleted = (result: PredictResponse) => {
     setActiveScan(result);
-    const newItem: HistoryItem = {
-      scan_id: result.scan_id,
-      image_url: result.image_url ?? null,
-      item_name: result.material_name || result.category,
-      category: result.category,
-      confidence: result.confidence,
-      timestamp: result.created_at,
-      needs_clarification: result.needs_clarification,
-      clarified: false,
-      confirmed_disposal: false,
-      is_special_care: result.is_special_care,
-      stream: result.stream,
-      co2_estimate_kg:
-        result.category === 'ORGANIC'
-          ? 0.22
-          : result.category === 'RECYCLABLE'
-            ? 0.34
-            : 0,
-    };
-
-    setHistory((prev) => {
-      const next = [newItem, ...prev.filter((h) => h.scan_id !== result.scan_id)];
-      setProfile(computeDemoProfile(deviceId, next, feedbackCount));
-      return next;
-    });
+    void refresh();
   };
 
   const handleDisposalLogged = (scan: PredictResponse) => {
     setLoggedScanIds((prev) =>
       prev.includes(scan.scan_id) ? prev : [...prev, scan.scan_id]
     );
-    setHistory((prev) => {
-      const next = prev.map((item) =>
-        item.scan_id === scan.scan_id
-          ? { ...item, confirmed_disposal: true }
-          : item
-      );
-      setProfile(computeDemoProfile(deviceId, next, feedbackCount));
-      return next;
-    });
-    void getGlobalStatistics().then((g) => setGlobalStats(g));
+    void refresh();
   };
 
-  const handleConfirmDisposalFromHistory = (item: HistoryItem) => {
-    void logDisposal({
-      scan_id: item.scan_id,
-      category: item.category,
-      material_name: item.item_name,
-    });
-    setLoggedScanIds((prev) =>
-      prev.includes(item.scan_id) ? prev : [...prev, item.scan_id]
-    );
-    setHistory((prev) => {
-      const next = prev.map((h) =>
-        h.scan_id === item.scan_id ? { ...h, confirmed_disposal: true } : h
-      );
-      setProfile(computeDemoProfile(deviceId, next, feedbackCount));
-      return next;
-    });
-    void getGlobalStatistics().then((g) => setGlobalStats(g));
+  const handleConfirmDisposalFromHistory = async (item: HistoryItem) => {
+    try {
+      await logDisposal({
+        scan_id: item.scan_id,
+        category: item.category,
+        material_name: item.item_name,
+      });
+    } finally {
+      await refresh();
+    }
   };
 
   const handleFeedbackSubmitted = () => {
-    setFeedbackCount((prev) => {
-      const next = prev + 1;
-      setProfile(computeDemoProfile(deviceId, history, next));
-      return next;
-    });
-    void getGlobalStatistics().then((g) => setGlobalStats(g));
+    void refresh();
   };
 
   const handleClarificationResolved = (
     scanId: string,
     finalCategory: WasteStreamCategory,
-    rule: string | null
+    rule: DisposalRule | null
   ) => {
     setActiveScan((prev) => {
       if (!prev || prev.scan_id !== scanId) return prev;
@@ -226,57 +174,25 @@ export const DashboardApp: React.FC<DashboardAppProps> = ({
         ...prev,
         category: finalCategory,
         needs_clarification: false,
-        disposal_guidance: rule || prev.disposal_guidance,
+        material_name: rule?.material ?? prev.material_name,
+        disposal_guidance: rule ? `Bin: ${rule.bin}` : prev.disposal_guidance,
+        bin_label: rule?.bin ?? prev.bin_label,
+        stream: rule?.stream ?? prev.stream,
+        prep_steps: rule?.prep_steps ?? prev.prep_steps,
+        dos: rule?.dos ?? prev.dos,
+        donts: rule?.donts ?? prev.donts,
+        rule_item: rule?.material ?? prev.rule_item,
+        rule_id: rule?.id ?? prev.rule_id,
+        unverified_guidance: rule ? rule.needs_verification : prev.unverified_guidance,
+        verification_notes: rule?.verification_notes ?? prev.verification_notes,
+        is_special_care: rule ? rule.bin.toLowerCase().includes('special') : prev.is_special_care,
       };
     });
-
-    setHistory((prev) => {
-      const next = prev.map((item) =>
-        item.scan_id === scanId
-          ? {
-              ...item,
-              category: finalCategory,
-              needs_clarification: false,
-              clarified: true,
-            }
-          : item
-      );
-      setProfile(computeDemoProfile(deviceId, next, feedbackCount));
-      return next;
-    });
+    void refresh();
   };
 
   const handleOpenAssistantWithScan = (scan: PredictResponse) => {
     setActiveScan(scan);
-    if (scan.needs_clarification) {
-      const alreadyPrompted = chatMessages.some(
-        (m) => m.scanId === scan.scan_id && m.role === 'assistant'
-      );
-      if (!alreadyPrompted) {
-        setChatMessages((prev) => [
-          ...prev,
-          {
-            id: `clarify-${Date.now()}`,
-            role: 'assistant',
-            content: `Confidence on **${scan.material_name || 'your photograph'}** is **${scan.confidence}%** — **NOT SURE YET**.\n\n${
-              scan.clarification_prompt ||
-              'Select the option that best matches the material so we can confirm the right disposal stream.'
-            }`,
-            timestamp: new Date().toLocaleTimeString([], {
-              hour: '2-digit',
-              minute: '2-digit',
-            }),
-            scanId: scan.scan_id,
-            chips: scan.clarification_chips || [
-              'Yes — shiny foil or plastic liner inside',
-              'No — plain dry paper inside and out',
-              'It is soiled with food or oil',
-            ],
-            provider: 'ReChakra Agent',
-          },
-        ]);
-      }
-    }
     onNavigateSection('assistant');
   };
 
@@ -294,19 +210,11 @@ export const DashboardApp: React.FC<DashboardAppProps> = ({
         },
       ],
       explanation: 'Loaded from your classification history.',
-      disposal_guidance:
-        item.category === 'ORGANIC'
-          ? 'Route to the Wet / Organic biodegradable stream.'
-          : item.category === 'RECYCLABLE'
-            ? 'Ensure clean and dry, then place in the Dry recyclable stream.'
-            : 'Keep isolated in the Non-Recyclable or Special Care stream.',
-      prep_steps: [
-        'Verify the item is free from cross-stream residue before disposal.',
-      ],
+      disposal_guidance: item.bin ? `Bin: ${item.bin}` : '',
+      prep_steps: [],
       needs_clarification: item.needs_clarification && !item.clarified,
       is_special_care: item.is_special_care,
-      explain_enabled: health?.explain_enabled ?? true,
-      stream: item.stream,
+            stream: item.stream,
       image_url: item.image_url ?? undefined,
       created_at: item.timestamp,
     };
@@ -318,6 +226,7 @@ export const DashboardApp: React.FC<DashboardAppProps> = ({
 
   return (
     <DashboardShell
+      offline={offline}
       activeSection={section}
       profile={profile}
       onNavigate={onNavigateSection}
@@ -371,7 +280,6 @@ export const DashboardApp: React.FC<DashboardAppProps> = ({
           profile={profile}
           globalStats={globalStats}
           history={history}
-          feedbackCount={feedbackCount}
         />
       )}
 
@@ -388,7 +296,7 @@ export const DashboardApp: React.FC<DashboardAppProps> = ({
         <SortingGuideScreen rules={rules} isLoading={isLoadingData} />
       )}
 
-      {section === 'model' && <ModelIntelligenceScreen metrics={metrics} />}
+      {section === 'model' && <ModelIntelligenceScreen />}
 
       {section === 'faq' && <FaqScreen />}
 

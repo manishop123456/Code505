@@ -94,7 +94,7 @@ export function App() {
             onStartChat={() => navigateToDashboard('assistant')}
             onExploreNow={() => scrollToLandingSection('story')}
           />
-          <ProjectScrollShowcase />
+          <ProjectScrollShowcase onOpenDashboard={navigateToDashboard} />
         </div>
       )}
     </MotionConfig>

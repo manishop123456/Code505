@@ -12,13 +12,14 @@ import {
   X,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
-import { logDisposal, sendChatMessage } from '../../api/client';
+import { describeError, logDisposal, sendChatMessage } from '../../api/client';
 import { SafeMarkdown } from '../components/SafeMarkdown';
 import { ScannerOrb } from '../components/ScannerOrb';
 import { CATEGORY_THEME } from '../components/categoryStyles';
 import {
   BackendHealth,
   DashboardChatMessage,
+  DisposalRule,
   PredictResponse,
   SupportedLanguage,
   WasteStreamCategory,
@@ -55,7 +56,7 @@ interface AssistantScreenProps {
   onClarificationResolved: (
     scanId: string,
     finalCategory: WasteStreamCategory,
-    rule: string | null
+    rule: DisposalRule | null
   ) => void;
   onDisposalLogged: (scan: PredictResponse) => void;
   onClearScanContext: () => void;
@@ -105,6 +106,27 @@ export const AssistantScreen: React.FC<AssistantScreenProps> = ({
   useEffect(() => {
     scrollEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
   }, [messages, isSending]);
+
+  const kickoffRef = useRef<string | null>(null);
+  const scanId = activeScan?.scan_id ?? null;
+  const needsClarification = activeScan?.needs_clarification ?? false;
+  useEffect(() => {
+    if (!scanId || !needsClarification) return;
+    if (kickoffRef.current === scanId) return;
+    if (messages.some((m) => m.scanId === scanId)) return;
+    kickoffRef.current = scanId;
+    void sendMessage('Help me work out what this item is.', true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scanId, needsClarification]);
+
+  const panelChips = (() => {
+    if (!activeScan?.needs_clarification) return [] as string[];
+    for (let i = messages.length - 1; i >= 0; i--) {
+      const m = messages[i];
+      if (m.role === 'assistant' && m.scanId === activeScan.scan_id) return m.chips ?? [];
+    }
+    return [] as string[];
+  })();
 
   useEffect(() => {
     return () => {
@@ -168,7 +190,7 @@ export const AssistantScreen: React.FC<AssistantScreenProps> = ({
     }
   };
 
-  const sendMessage = async (text: string) => {
+  const sendMessage = async (text: string, silent = false) => {
     const trimmed = text.trim();
     if (!trimmed || isSending) return;
 
@@ -177,16 +199,18 @@ export const AssistantScreen: React.FC<AssistantScreenProps> = ({
       minute: '2-digit',
     });
 
-    onMessagesChange((prev) => [
-      ...prev,
-      {
-        id: `u-${Date.now()}`,
-        role: 'user',
-        content: trimmed,
-        timestamp: nowTime,
-        scanId: activeScan?.scan_id ?? null,
-      },
-    ]);
+    if (!silent) {
+      onMessagesChange((prev) => [
+        ...prev,
+        {
+          id: `u-${Date.now()}`,
+          role: 'user',
+          content: trimmed,
+          timestamp: nowTime,
+          scanId: activeScan?.scan_id ?? null,
+        },
+      ]);
+    }
     setInput('');
     setIsSending(true);
 
@@ -195,8 +219,7 @@ export const AssistantScreen: React.FC<AssistantScreenProps> = ({
         trimmed,
         activeScan?.scan_id ?? null,
         sessionId,
-        language,
-        { activeScan, diversionRate }
+        language
       );
 
       if (response.session_id) {
@@ -207,7 +230,7 @@ export const AssistantScreen: React.FC<AssistantScreenProps> = ({
         onClarificationResolved(
           activeScan.scan_id,
           response.final_category,
-          response.rule
+          response.rule_detail
         );
       }
 
@@ -226,9 +249,20 @@ export const AssistantScreen: React.FC<AssistantScreenProps> = ({
           resolved: response.resolved,
           finalCategory: response.final_category,
           rule: response.rule,
-          provider: health?.gemini_enabled
-            ? response.provider
-            : 'ReChakra Sustainability Agent',
+          ruleDetail: response.rule_detail,
+          provider: response.provider,
+        },
+      ]);
+    } catch (err) {
+      onMessagesChange((prev) => [
+        ...prev,
+        {
+          id: `e-${Date.now()}`,
+          role: 'assistant',
+          content: describeError(err),
+          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          scanId: activeScan?.scan_id ?? null,
+          error: true,
         },
       ]);
     } finally {
@@ -251,9 +285,12 @@ export const AssistantScreen: React.FC<AssistantScreenProps> = ({
         scan_id: updatedScan.scan_id,
         category: finalCategory,
         material_name: updatedScan.material_name,
+        rule_id: updatedScan.rule_id ?? null,
       });
-    } finally {
       onDisposalLogged(updatedScan);
+    } catch (err) {
+      setVoiceNote(describeError(err));
+    } finally {
       setConfirmingScanId(null);
     }
   };
@@ -284,8 +321,7 @@ export const AssistantScreen: React.FC<AssistantScreenProps> = ({
           </h1>
           <p className="text-sm text-zinc-400 max-w-2xl">
             Ask scan-aware disposal questions, resolve low-confidence materials via
-            clarification chips, and get Mumbai sorting advice in English, Hindi, or
-            Marathi.
+            clarification chips, and get Mumbai sorting advice{health?.gemini_enabled ? ' in English, Hindi, or Marathi' : ''}.
           </p>
         </div>
 
@@ -293,7 +329,7 @@ export const AssistantScreen: React.FC<AssistantScreenProps> = ({
         <div className="flex flex-wrap items-center gap-2">
           <div className="inline-flex items-center p-1 rounded-xl border border-white/10 bg-[#0B0D10]">
             <Globe className="w-3.5 h-3.5 text-zinc-400 mx-2 shrink-0" />
-            {LANGUAGE_LABELS.map((item) => (
+            {LANGUAGE_LABELS.filter((item) => item.code === 'en' || health?.gemini_enabled).map((item) => (
               <button
                 key={item.code}
                 type="button"
@@ -378,15 +414,13 @@ export const AssistantScreen: React.FC<AssistantScreenProps> = ({
                   )}
                 </div>
 
-                {activeScan.needs_clarification &&
-                  activeScan.clarification_chips &&
-                  activeScan.clarification_chips.length > 0 && (
+                {panelChips.length > 0 && (
                     <div className="pt-3 border-t border-white/10 space-y-2">
                       <p className="text-xs text-zinc-300 font-medium">
                         Tap to answer:
                       </p>
                       <div className="flex flex-col gap-1.5">
-                        {activeScan.clarification_chips.map((chip) => (
+                        {panelChips.map((chip) => (
                           <button
                             key={chip}
                             type="button"
@@ -519,9 +553,14 @@ export const AssistantScreen: React.FC<AssistantScreenProps> = ({
                             FINAL CATEGORY · {msg.finalCategory}
                           </span>
                         </div>
-                        {msg.rule && (
+                        {msg.ruleDetail && (
                           <p className="text-xs text-zinc-100 leading-relaxed">
-                            {msg.rule}
+                            {msg.ruleDetail.material} · bin: {msg.ruleDetail.bin}
+                            {msg.ruleDetail.needs_verification && (
+                              <span className="ml-2 text-[10px] font-mono uppercase tracking-wider text-amber-300">
+                                unverified
+                              </span>
+                            )}
                           </p>
                         )}
                         {activeScan && (

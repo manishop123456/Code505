@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { ChevronDown, Search } from 'lucide-react';
-import { FAQ_ITEMS, FaqEntry } from '../data/mumbaiRulesAndFaq';
+import { FAQ_ITEMS, FaqEntry } from '../data/faq';
 
 const CATEGORIES: ('ALL' | FaqEntry['category'])[] = [
   'ALL',

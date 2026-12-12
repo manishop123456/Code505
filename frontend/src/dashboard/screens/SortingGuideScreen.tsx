@@ -36,7 +36,8 @@ export const SortingGuideScreen: React.FC<SortingGuideScreenProps> = ({
       const textOk =
         !q ||
         rule.material.toLowerCase().includes(q) ||
-        rule.disposal_instructions.toLowerCase().includes(q) ||
+        rule.bin.toLowerCase().includes(q) ||
+        rule.aliases.some((a) => a.toLowerCase().includes(q)) ||
         rule.stream.toLowerCase().includes(q);
       return streamOk && verOk && textOk;
     });
@@ -217,7 +218,7 @@ export const SortingGuideScreen: React.FC<SortingGuideScreenProps> = ({
                   </h2>
 
                   <p className="text-xs sm:text-sm text-zinc-200 leading-relaxed">
-                    {rule.disposal_instructions}
+                    Bin: {rule.bin}
                   </p>
 
                   {rule.prep_steps.length > 0 && (

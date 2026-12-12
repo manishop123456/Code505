@@ -8,7 +8,9 @@
     "build": "vite build",
     "preview": "vite preview",
     "clean": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\"",
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit",
+    "prebuild": "node scripts/sync-model-card.mjs",
+    "predev": "node scripts/sync-model-card.mjs"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.3",

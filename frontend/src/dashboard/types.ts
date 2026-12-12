@@ -26,6 +26,7 @@ export interface BackendHealth {
   model_version: string;
   confidence_threshold: number;
   nonrec_threshold: number;
+  llm_provider?: string;
 }
 
 export interface PredictionScore {
@@ -49,9 +50,10 @@ export interface PredictResponse {
   unverified_guidance?: boolean;
   bin_label?: string;
   needs_clarification: boolean;
-  clarification_prompt?: string;
-  clarification_chips?: string[];
   is_special_care?: boolean;
+  rule_item?: string;
+  rule_id?: string;
+  verification_notes?: string;
   explain_enabled?: boolean;
   stream?: SwmStream;
   is_demo?: boolean;
@@ -70,9 +72,7 @@ export interface ExplainResponse {
 
 export interface FeedbackRequest {
   scan_id: string;
-  predicted_category: WasteStreamCategory;
   correct_category: WasteStreamCategory;
-  note?: string;
 }
 
 export interface FeedbackResponse {
@@ -84,13 +84,41 @@ export interface LogDisposalRequest {
   scan_id: string;
   category: WasteStreamCategory;
   material_name?: string | null;
+  rule_id?: string | null;
 }
 
 export interface LogDisposalResponse {
   ok: boolean;
-  logged_at: string;
-  duplicate?: boolean;
-  message: string;
+  item: string;
+  category: WasteStreamCategory;
+  special_care: boolean;
+  metrics: DisposalMetrics;
+}
+
+export interface DisposalMetrics {
+  total: number;
+  counts: { organic: number; recyclable: number; non_recyclable: number };
+  diversion_rate: number;
+  co2_saved_kg_estimate: number;
+  co2_is_estimate: boolean;
+  co2_note: string;
+  feedback_count: number;
+  special_care_authorised_channel: number;
+  plain_non_recyclable: number;
+  special_care_caption: string;
+  recent: { ts: number; item: string; category: WasteStreamCategory }[];
+}
+
+export interface GlobalStatisticsResponse {
+  total_scans: number;
+  confirmed_disposals: number;
+  organic_count: number;
+  recyclable_count: number;
+  non_recyclable_count: number;
+  special_care_count: number;
+  co2_saved_estimate_kg: number;
+  diversion_rate: number;
+  feedback_count: number;
 }
 
 export interface ChatRequest {
@@ -107,6 +135,7 @@ export interface ChatResponse {
   resolved: boolean;
   final_category: WasteStreamCategory | null;
   rule: string | null;
+  rule_detail: DisposalRule | null;
   provider: string;
 }
 
@@ -120,6 +149,7 @@ export interface DashboardChatMessage {
   resolved?: boolean;
   finalCategory?: WasteStreamCategory | null;
   rule?: string | null;
+  ruleDetail?: DisposalRule | null;
   provider?: string;
   error?: boolean;
 }
@@ -136,7 +166,7 @@ export interface HistoryItem {
   confirmed_disposal: boolean;
   is_special_care?: boolean;
   stream?: SwmStream;
-  co2_estimate_kg?: number | null;
+  bin?: string;
 }
 
 export interface DisposalRule {
@@ -147,9 +177,12 @@ export interface DisposalRule {
   prep_steps: string[];
   dos: string[];
   donts: string[];
-  disposal_instructions: string;
+  bin: string;
+  aliases: string[];
   source: string;
+  bin_source: string;
   needs_verification: boolean;
+  verification_notes: string;
 }
 
 export interface UserStationProfile {
@@ -165,6 +198,7 @@ export interface UserStationProfile {
   diversion_rate: number; // 0 to 1
   feedback_count?: number;
   co2_saved_estimate_kg?: number | null;
+  co2_is_estimate?: boolean;
 }
 
 export interface ApiErrorInfo {

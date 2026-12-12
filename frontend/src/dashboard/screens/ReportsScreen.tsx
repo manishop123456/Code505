@@ -11,14 +11,12 @@ interface ReportsScreenProps {
   profile: UserStationProfile | null;
   globalStats: GlobalStatisticsResponse | null;
   history: HistoryItem[];
-  feedbackCount: number;
 }
 
 export const ReportsScreen: React.FC<ReportsScreenProps> = ({
   profile,
   globalStats,
   history,
-  feedbackCount,
 }) => {
   const [viewScope, setViewScope] = useState<'ME' | 'EVERYONE'>('ME');
   const [categoryFilter, setCategoryFilter] = useState<'ALL' | WasteStreamCategory>(
@@ -83,12 +81,6 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
           ]
         : null;
 
-    const co2EstimateKg = Number(
-      confirmed
-        .reduce((acc, item) => acc + (item.co2_estimate_kg ?? 0), 0)
-        .toFixed(2)
-    );
-
     // Build honest Daily or Weekly bars strictly from confirmed disposal timestamps
     const bucketsMap = new Map<string, { scans: number; disposals: number }>();
     filteredHistory.forEach((item) => {
@@ -121,14 +113,12 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
       diversionRate,
       confidenceValues,
       confBuckets,
-      co2EstimateKg,
       activityBars,
     };
   }, [filteredHistory, periodView]);
 
   // Active metrics switch cleanly between "Me" (personal filtered records) and "Everyone" (global community totals)
   const displayStats = useMemo(() => {
-    const personalTeachingCount = profile?.feedback_count ?? feedbackCount;
     if (viewScope === 'EVERYONE' && globalStats) {
       const ordinaryTotal =
         globalStats.organic_count +
@@ -144,23 +134,25 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
         specialCare: globalStats.special_care_count,
         diversionRate: globalStats.diversion_rate,
         co2EstimateKg: globalStats.co2_saved_estimate_kg,
-        itemsTeachingModel:
-          (globalStats.items_teaching_model ?? 42) + personalTeachingCount,
+        itemsTeachingModel: globalStats.feedback_count,
       };
     }
+    const organic = profile?.organic_count ?? 0;
+    const recyclable = profile?.recyclable_count ?? 0;
+    const nonRecyclable = profile?.non_recyclable_count ?? 0;
     return {
       totalScans: stats.totalScans,
-      confirmedDisposals: stats.confirmedDisposals,
-      organic: stats.organic,
-      recyclable: stats.recyclable,
-      nonRecyclable: stats.nonRecyclable,
-      ordinaryTotal: stats.ordinaryTotal,
-      specialCare: stats.specialCare,
-      diversionRate: stats.diversionRate,
-      co2EstimateKg: stats.co2EstimateKg,
-      itemsTeachingModel: personalTeachingCount,
+      confirmedDisposals: profile?.items_logged ?? 0,
+      organic,
+      recyclable,
+      nonRecyclable,
+      ordinaryTotal: organic + recyclable + nonRecyclable,
+      specialCare: profile?.special_care_count ?? 0,
+      diversionRate: profile?.diversion_rate ?? 0,
+      co2EstimateKg: profile?.co2_saved_estimate_kg ?? 0,
+      itemsTeachingModel: profile?.feedback_count ?? 0,
     };
-  }, [viewScope, globalStats, stats, profile, feedbackCount]);
+  }, [viewScope, globalStats, stats, profile]);
 
   // SVG Donut Geometry (strictly confirmed ordinary disposal counts)
   const radius = 64;
@@ -200,7 +192,6 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
       'clarified',
       'confirmed_disposal',
       'special_care',
-      'co2_estimate_kg',
     ];
     const escapeCsv = (val: unknown) =>
       `"${String(val ?? '').replace(/"/g, '""')}"`;
@@ -215,7 +206,6 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
         item.clarified,
         item.confirmed_disposal,
         isSpecialCare(item),
-        item.confirmed_disposal ? item.co2_estimate_kg ?? '' : '',
       ]
         .map(escapeCsv)
         .join(',')

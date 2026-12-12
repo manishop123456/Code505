@@ -12,7 +12,7 @@ export const SafeMarkdown: React.FC<SafeMarkdownProps> = ({ content }) => {
   const lines = content.split('\n');
 
   const renderInline = (text: string): React.ReactNode[] => {
-    const tokens = text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
+    const tokens = text.split(/(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\(https?:\/\/[^)\s]+\)|(?<![*\w])\*[^*\s][^*]*\*(?!\*))/g);
     return tokens.map((tok, idx) => {
       if (tok.startsWith('**') && tok.endsWith('**')) {
         return (
@@ -30,6 +30,17 @@ export const SafeMarkdown: React.FC<SafeMarkdownProps> = ({ content }) => {
             {tok.slice(1, -1)}
           </code>
         );
+      }
+      const link = /^\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)$/.exec(tok);
+      if (link) {
+        return (
+          <a key={idx} href={link[2]} target="_blank" rel="noopener noreferrer" className="underline text-emerald-300">
+            {link[1]}
+          </a>
+        );
+      }
+      if (tok.length > 2 && tok.startsWith('*') && tok.endsWith('*')) {
+        return <em key={idx}>{tok.slice(1, -1)}</em>;
       }
       return <React.Fragment key={idx}>{tok}</React.Fragment>;
     });
@@ -57,8 +68,19 @@ export const SafeMarkdown: React.FC<SafeMarkdownProps> = ({ content }) => {
 
   lines.forEach((rawLine, index) => {
     const trimmed = rawLine.trim();
-    if (trimmed.startsWith('- ') || trimmed.startsWith('• ')) {
+    const numbered = /^\d+[.)]\s+(.*)$/.exec(trimmed);
+    const heading = /^#{1,4}\s+(.*)$/.exec(trimmed);
+    if (trimmed.startsWith('- ') || trimmed.startsWith('* ') || trimmed.startsWith('• ')) {
       listBuffer.push(trimmed.slice(2));
+    } else if (numbered) {
+      listBuffer.push(numbered[1]);
+    } else if (heading) {
+      flushList(index);
+      blocks.push(
+        <p key={`h-${index}`} className="text-sm font-semibold text-white pt-1">
+          {renderInline(heading[1])}
+        </p>
+      );
     } else {
       flushList(index);
       if (trimmed.length === 0) {

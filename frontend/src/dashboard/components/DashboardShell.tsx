@@ -51,6 +51,7 @@ const MOBILE_PRIMARY_TABS: DashboardSection[] = [
 interface DashboardShellProps {
   activeSection: DashboardSection;
   profile: UserStationProfile | null;
+  offline?: boolean;
   onNavigate: (section: DashboardSection) => void;
   onReturnToLanding: () => void;
   children: React.ReactNode;
@@ -59,6 +60,7 @@ interface DashboardShellProps {
 export const DashboardShell: React.FC<DashboardShellProps> = ({
   activeSection,
   profile,
+  offline = false,
   onNavigate,
   onReturnToLanding,
   children,
@@ -370,7 +372,16 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
               exit={{ opacity: 0, y: -6 }}
               transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
             >
-              {children}
+              {offline && (
+              <div
+                role="alert"
+                className="mb-6 rounded-xl border border-[#D97757]/40 bg-[#D97757]/10 px-4 py-3 text-sm text-[#F2B8A4]"
+              >
+                Backend offline. Start it with scripts/start_backend.ps1, then reload. Numbers on
+                this page come only from the backend, so they stay empty until it answers.
+              </div>
+            )}
+            {children}
             </motion.div>
           </AnimatePresence>
         </main>

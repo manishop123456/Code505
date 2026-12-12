@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
-  ApiClientError,
+  describeError,
   getExplainability,
   logDisposal,
   predictImage,
@@ -22,9 +22,15 @@ import {
 } from '../../api/client';
 import { ScannerOrb } from '../components/ScannerOrb';
 import { CATEGORY_THEME } from '../components/categoryStyles';
-import { DEMO_SCAN_PRESETS } from '../data/mumbaiRulesAndFaq';
+import sample1 from '../../assets/images/waste_organic_coffee_1797064522983.jpg';
+import sample2 from '../../assets/images/waste_recyclable_bottle_1797064524691.jpg';
+import sample3 from '../../assets/images/waste_recyclable_cardboard_1797070387266.jpg';
+import sample4 from '../../assets/images/waste_nonrecyclable_cup_1797064525400.jpg';
+import sample5 from '../../assets/images/waste_ambiguous_packaging_1797064525385.jpg';
+import sample6 from '../../assets/images/waste_organic_produce_1797070384551.jpg';
 import {
   BackendHealth,
+  DisposalRule,
   ExplainResponse,
   PredictResponse,
   WasteStreamCategory,
@@ -48,7 +54,7 @@ interface SmartScanScreenProps {
   onClarificationResolved: (
     scanId: string,
     finalCategory: WasteStreamCategory,
-    rule: string | null
+    rule: DisposalRule | null
   ) => void;
 }
 
@@ -60,63 +66,14 @@ const ANALYSIS_STEPS = [
   'DISPOSAL GUIDANCE',
 ] as const;
 
-function getDefaultDosDonts(category: WasteStreamCategory): {
-  dos: string[];
-  donts: string[];
-} {
-  if (category === 'ORGANIC') {
-    return {
-      dos: [
-        'Drain excess liquids before placing in the Wet stream.',
-        'Route to home composting or society Organic Waste Converter if available.',
-      ],
-      donts: [
-        'Do not mix with plastic wrappers, rubber bands, or foil ties.',
-        'Do not place wet organics into clean dry paper bins.',
-      ],
-    };
-  }
-  if (category === 'RECYCLABLE') {
-    return {
-      dos: [
-        'Empty contents, rinse lightly, and air-dry before placing in Dry waste.',
-        'Flatten cartons and bottles gently to save collection space.',
-      ],
-      donts: [
-        'Do not leave food or sugary beverage residue inside containers.',
-        'Do not mix oily or wet items with dry paper recyclables.',
-      ],
-    };
-  }
-  return {
-    dos: [
-      'Keep dry and isolate away from clean paper and PET recyclables.',
-      'Separate any clean mono-material outer sleeve if removable.',
-    ],
-    donts: [
-      'Do not place foil-lined or PE-coated items into paper recycling.',
-      'Do not place batteries or hazardous items into ordinary household bins.',
-    ],
-  };
-}
-
-function getDefaultReuseTip(category: WasteStreamCategory): string {
-  if (category === 'ORGANIC') {
-    return 'Before you bin it: clean peels and grounds can feed a balcony pot or community compost tumbler instead of leaving your kitchen.';
-  }
-  if (category === 'RECYCLABLE') {
-    return 'Before you bin it: sturdy clean bottles, jars, and cartons can be reused for home storage or dry-goods refills before entering dry recycling.';
-  }
-  return 'Before you bin it: keep a reusable mug, steel container, or cloth tote handy next time to avoid single-use composite packaging.';
-}
-
-const SAMPLE_SHORT_LABELS: Record<string, string> = {
-  'preset-organic-01': '1. Coffee Grounds',
-  'preset-recyclable-02': '2. PET Bottle',
-  'preset-recyclable-03': '3. Shipping Carton',
-  'preset-nonrecyclable-04': '4. Lined Coffee Cup',
-  'preset-ambiguous-05': '5. Ambiguous Pouch',
-};
+const SAMPLE_PHOTOS = [
+  { id: 's1', label: 'Sample 1', src: sample1 },
+  { id: 's2', label: 'Sample 2', src: sample2 },
+  { id: 's3', label: 'Sample 3', src: sample3 },
+  { id: 's4', label: 'Sample 4', src: sample4 },
+  { id: 's5', label: 'Sample 5', src: sample5 },
+  { id: 's6', label: 'Sample 6', src: sample6 },
+];
 
 export const SmartScanScreen: React.FC<SmartScanScreenProps> = ({
   health,
@@ -138,7 +95,6 @@ export const SmartScanScreen: React.FC<SmartScanScreenProps> = ({
 
   const [isDragging, setIsDragging] = useState(false);
   const [cameraOpen, setCameraOpen] = useState(false);
-  const [cameraSimulated, setCameraSimulated] = useState(false);
 
   // 0..4 index along ANALYSIS_STEPS (-1 when idle with no scan)
   const [analysisStep, setAnalysisStep] = useState<number>(activeScan ? 4 : -1);
@@ -161,7 +117,6 @@ export const SmartScanScreen: React.FC<SmartScanScreenProps> = ({
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [selectedCorrection, setSelectedCorrection] =
     useState<WasteStreamCategory>('RECYCLABLE');
-  const [feedbackNote, setFeedbackNote] = useState('');
   const [isSubmittingFeedback, setIsSubmittingFeedback] = useState(false);
   const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
 
@@ -170,7 +125,7 @@ export const SmartScanScreen: React.FC<SmartScanScreenProps> = ({
   const [logToast, setLogToast] = useState<string | null>(null);
 
   const explainAllowed =
-    (health?.explain_enabled ?? true) && activeScan?.explain_enabled !== false;
+    health?.explain_enabled === true;
   const isLogged = activeScan ? loggedScanIds.includes(activeScan.scan_id) : false;
 
   const clearTimers = () => {
@@ -193,7 +148,6 @@ export const SmartScanScreen: React.FC<SmartScanScreenProps> = ({
       streamRef.current = null;
     }
     setCameraOpen(false);
-    setCameraSimulated(false);
   };
 
   const openCamera = async () => {
@@ -211,46 +165,23 @@ export const SmartScanScreen: React.FC<SmartScanScreenProps> = ({
           audio: false,
         });
         streamRef.current = stream;
-        setCameraSimulated(false);
         if (videoRef.current) {
           videoRef.current.srcObject = stream;
           await videoRef.current.play();
         }
         return;
       } catch {
-        setCameraSimulated(true);
+        stopCamera();
+        setErrorMessage('Camera access was blocked or is unavailable. Upload a photo instead.');
         return;
       }
     }
-    setCameraSimulated(true);
-  };
-
-  const runGuidedSequence = (onFinish: () => void) => {
-    clearTimers();
-    setIsAnalyzing(true);
-    setAnalysisStep(0);
-    setCheckedSteps({});
-    setExplainData(null);
-    setFeedbackOpen(false);
-    setFeedbackMessage(null);
-    setLogToast(null);
-
-    timersRef.current.push(
-      window.setTimeout(() => setAnalysisStep(1), 240),
-      window.setTimeout(() => setAnalysisStep(2), 540),
-      window.setTimeout(() => {
-        setAnalysisStep(3);
-        onFinish();
-      }, 900),
-      window.setTimeout(() => {
-        setAnalysisStep(4);
-        setIsAnalyzing(false);
-      }, 1180)
-    );
+    stopCamera();
+    setErrorMessage('This browser has no camera access. Upload a photo instead.');
   };
 
   const captureCameraFrame = async () => {
-    if (!cameraSimulated && videoRef.current && videoRef.current.videoWidth > 0) {
+    if (videoRef.current && videoRef.current.videoWidth > 0) {
       const canvas = document.createElement('canvas');
       canvas.width = videoRef.current.videoWidth;
       canvas.height = videoRef.current.videoHeight;
@@ -273,7 +204,7 @@ export const SmartScanScreen: React.FC<SmartScanScreenProps> = ({
     }
 
     stopCamera();
-    handleSelectSamplePreset(DEMO_SCAN_PRESETS[1]);
+    setErrorMessage('The camera is not ready yet. Try again in a moment.');
   };
 
   const handleIncomingFile = async (file: File) => {
@@ -314,28 +245,24 @@ export const SmartScanScreen: React.FC<SmartScanScreenProps> = ({
       setIsAnalyzing(false);
       setProcessingStage('');
       setAnalysisStep(activeScan ? 4 : -1);
-      if (err instanceof ApiClientError) {
-        setErrorMessage(err.info.message);
+      const procErr = err as ImageProcessingError;
+      if (procErr && typeof procErr === 'object' && 'code' in procErr && typeof procErr.message === 'string') {
+        setErrorMessage(procErr.message);
       } else {
-        const procErr = err as ImageProcessingError;
-        setErrorMessage(procErr?.message || 'Unable to process this image file.');
+        setErrorMessage(describeError(err));
       }
     }
   };
 
-  const handleSelectSamplePreset = (preset: PredictResponse) => {
+  const handleSelectSamplePhoto = async (src: string, label: string) => {
     setErrorMessage(null);
-    if (processedImage?.previewUrl) {
-      URL.revokeObjectURL(processedImage.previewUrl);
+    try {
+      const res = await fetch(src);
+      const blob = await res.blob();
+      await handleIncomingFile(new File([blob], `${label.toLowerCase().replace(' ', '-')}.jpg`, { type: blob.type || 'image/jpeg' }));
+    } catch {
+      setErrorMessage('Could not load that sample photo.');
     }
-    setProcessedImage(null);
-    runGuidedSequence(() => {
-      onScanCompleted({
-        ...preset,
-        scan_id: `${preset.scan_id}-${Date.now().toString().slice(-4)}`,
-        created_at: new Date().toISOString(),
-      });
-    });
   };
 
   const handleRemoveImage = () => {
@@ -362,29 +289,14 @@ export const SmartScanScreen: React.FC<SmartScanScreenProps> = ({
       setExplainData(res);
       if (shouldScroll) {
         window.setTimeout(() => {
-          gradCamSectionRef.current?.scrollIntoView({
-            behavior: 'smooth',
-            block: 'nearest',
-          });
+          gradCamSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         }, 60);
       }
+    } catch (err) {
+      setErrorMessage(describeError(err));
     } finally {
       setIsLoadingExplain(false);
     }
-  };
-
-  const handleInlineClarify = (chip: string) => {
-    if (!activeScan) return;
-    const lower = chip.toLowerCase();
-    const isPlainPaper = lower.includes('plain') || lower.includes('paper inside');
-    const resolvedCategory: WasteStreamCategory = isPlainPaper
-      ? 'RECYCLABLE'
-      : 'NON-RECYCLABLE';
-    const resolvedRule = isPlainPaper
-      ? 'Flatten uncoated dry kraft paper and place in the Dry recyclable stream.'
-      : 'Keep dry and dispose in the Non-Recyclable residual stream so clean paper and PET remain uncontaminated.';
-
-    onClarificationResolved(activeScan.scan_id, resolvedCategory, resolvedRule);
   };
 
   const handleSubmitFeedback = async (e: React.FormEvent) => {
@@ -395,20 +307,13 @@ export const SmartScanScreen: React.FC<SmartScanScreenProps> = ({
     try {
       const res = await submitFeedback({
         scan_id: activeScan.scan_id,
-        predicted_category: activeScan.category,
         correct_category: selectedCorrection,
-        note: feedbackNote.trim() || undefined,
       });
       setFeedbackMessage(res.message);
       setFeedbackOpen(false);
-      setFeedbackNote('');
       onFeedbackSubmitted();
-    } catch {
-      setFeedbackMessage(
-        `Correction noted as ${CATEGORY_THEME[selectedCorrection].label}.`
-      );
-      setFeedbackOpen(false);
-      onFeedbackSubmitted();
+    } catch (err) {
+      setFeedbackMessage(describeError(err));
     } finally {
       setIsSubmittingFeedback(false);
     }
@@ -424,12 +329,14 @@ export const SmartScanScreen: React.FC<SmartScanScreenProps> = ({
         scan_id: activeScan.scan_id,
         category: activeScan.category,
         material_name: activeScan.material_name,
+        rule_id: activeScan.rule_id ?? null,
       });
       onDisposalLogged(activeScan);
-      setLogToast(res.message);
-    } catch {
-      onDisposalLogged(activeScan);
-      setLogToast('Disposal confirmed and added to your diversion metrics.');
+      setLogToast(
+        `Logged: ${res.item}${res.special_care ? ' (special care)' : ''}. CO2 saved so far: ${res.metrics.co2_saved_kg_estimate.toFixed(2)} kg (estimate).`
+      );
+    } catch (err) {
+      setLogToast(describeError(err));
     } finally {
       setIsLogging(false);
     }
@@ -437,17 +344,8 @@ export const SmartScanScreen: React.FC<SmartScanScreenProps> = ({
 
   const previewSource = processedImage?.previewUrl || activeScan?.image_url || null;
   const activeTheme = activeScan ? CATEGORY_THEME[activeScan.category] : null;
-  const fallbackGuidance = activeScan
-    ? getDefaultDosDonts(activeScan.category)
-    : null;
-  const dosList =
-    activeScan?.dos && activeScan.dos.length > 0
-      ? activeScan.dos
-      : fallbackGuidance?.dos ?? [];
-  const dontsList =
-    activeScan?.donts && activeScan.donts.length > 0
-      ? activeScan.donts
-      : fallbackGuidance?.donts ?? [];
+  const dosList = activeScan?.dos ?? [];
+  const dontsList = activeScan?.donts ?? [];
 
   return (
     <div className="space-y-7">
@@ -471,35 +369,24 @@ export const SmartScanScreen: React.FC<SmartScanScreenProps> = ({
           </p>
         </div>
 
-        {/* 5 Built-in Sample Items (Works Without Camera or Wi-Fi) */}
+        {/* Sample photos (sent to the real model through /predict) */}
         <div className="space-y-1.5">
           <p className="text-[11px] text-zinc-500 lg:text-right">
-            5 sample items (instant offline test)
+            Or try a sample photo (classified by the real model)
           </p>
           <div className="flex flex-wrap items-center gap-2 lg:justify-end">
-            {DEMO_SCAN_PRESETS.map((preset) => {
-              const selected =
-                activeScan?.image_url === preset.image_url && !processedImage;
-              const label =
-                SAMPLE_SHORT_LABELS[preset.scan_id] ??
-                (preset.needs_clarification
-                  ? 'Ambiguous Pouch'
-                  : preset.material_name || CATEGORY_THEME[preset.category].short);
-              return (
-                <button
-                  key={preset.scan_id}
-                  type="button"
-                  onClick={() => handleSelectSamplePreset(preset)}
-                  className={`px-3 py-2 rounded-xl text-xs font-medium border transition-all whitespace-nowrap cursor-pointer ${
-                    selected
-                      ? 'bg-white text-black border-white'
-                      : 'border-white/15 bg-[#0B0D10] text-zinc-200 hover:bg-white/10'
-                  }`}
-                >
-                  {label}
-                </button>
-              );
-            })}
+            {SAMPLE_PHOTOS.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                disabled={isAnalyzing}
+                onClick={() => void handleSelectSamplePhoto(p.src, p.label)}
+                className="flex items-center gap-2 pr-3 rounded-xl text-xs font-medium border border-white/15 bg-[#0B0D10] text-zinc-200 hover:bg-white/10 transition-all whitespace-nowrap cursor-pointer disabled:opacity-50 overflow-hidden"
+              >
+                <img src={p.src} alt="" className="w-9 h-9 object-cover" />
+                {p.label}
+              </button>
+            ))}
           </div>
         </div>
       </div>
@@ -561,22 +448,13 @@ export const SmartScanScreen: React.FC<SmartScanScreenProps> = ({
           {cameraOpen ? (
             <div className="rounded-2xl border border-white/15 bg-[#0B0D10] overflow-hidden">
               <div className="relative aspect-[4/3] bg-black flex items-center justify-center overflow-hidden">
-                {!cameraSimulated ? (
-                  <video
-                    ref={videoRef}
-                    autoPlay
-                    playsInline
-                    muted
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <img
-                    src="/src/assets/images/waste_recyclable_bottle_1797064524691.jpg"
-                    alt="Optical viewfinder preview"
-                    referrerPolicy="no-referrer"
-                    className="w-full h-full object-cover opacity-80"
-                  />
-                )}
+                <video
+                  ref={videoRef}
+                  autoPlay
+                  playsInline
+                  muted
+                  className="w-full h-full object-cover"
+                />
 
                 <div className="pointer-events-none absolute inset-8 border border-white/25 rounded-xl">
                   <div className="absolute -top-px -left-px w-6 h-6 border-t-2 border-l-2 border-[#6FBF73] rounded-tl-lg" />
@@ -703,8 +581,7 @@ export const SmartScanScreen: React.FC<SmartScanScreenProps> = ({
                       Drop a waste photograph here
                     </p>
                     <p className="text-xs text-zinc-400 leading-relaxed">
-                      Supports JPEG, PNG, WebP, and iPhone HEIC up to 8 MB, or select a
-                      representative sample above.
+                      Supports JPEG, PNG and WebP up to 8 MB, or pick a sample photo above.
                     </p>
                   </div>
                 </div>
@@ -894,8 +771,7 @@ export const SmartScanScreen: React.FC<SmartScanScreenProps> = ({
                 Upload or capture a waste photograph
               </p>
               <p className="text-xs text-zinc-400 leading-relaxed">
-                Drop an image, use your camera, or pick one of the representative
-                waste samples above to start the 5-step classification sequence.
+                Drop an image, use your camera, or pick a sample photo above.
               </p>
             </div>
           ) : (
@@ -922,7 +798,7 @@ export const SmartScanScreen: React.FC<SmartScanScreenProps> = ({
                             NOT SURE YET.
                           </p>
                           <p className="text-base sm:text-lg font-semibold text-white mt-0.5">
-                            {activeScan.material_name || 'Ambiguous Packaging'}
+                            {activeScan.material_name || 'Unidentified item'}
                           </p>
                         </div>
                         <span className="text-2xl font-light text-zinc-300 tabular-nums shrink-0">
@@ -936,8 +812,7 @@ export const SmartScanScreen: React.FC<SmartScanScreenProps> = ({
                   </div>
 
                   <p className="text-xs text-zinc-200 leading-relaxed border-t border-white/10 pt-3">
-                    {activeScan.clarification_prompt ||
-                      'Answer up to 2 tap-to-answer questions in the Assistant so ReChakra can confirm the final bin.'}
+                    Answer up to 2 tap-to-answer questions in the Assistant so ReChakra can confirm the final bin.
                   </p>
 
                   <button
@@ -949,23 +824,6 @@ export const SmartScanScreen: React.FC<SmartScanScreenProps> = ({
                     Ask Assistant (2 quick tap questions)
                   </button>
 
-                  {activeScan.clarification_chips && (
-                    <div className="space-y-2 pt-2 border-t border-white/10">
-                      <p className="text-[11px] text-zinc-500">
-                        Or quick-resolve right here:
-                      </p>
-                      {activeScan.clarification_chips.map((chip) => (
-                        <button
-                          key={chip}
-                          type="button"
-                          onClick={() => handleInlineClarify(chip)}
-                          className="w-full text-left px-3.5 py-2.5 rounded-xl border border-white/15 bg-black/45 hover:bg-white hover:text-black text-xs font-medium text-white transition-colors cursor-pointer"
-                        >
-                          {chip}
-                        </button>
-                      ))}
-                    </div>
-                  )}
                 </div>
               ) : (
                 <div
@@ -1123,16 +981,16 @@ export const SmartScanScreen: React.FC<SmartScanScreenProps> = ({
                 </div>
               </div>
 
-              {/* "Before you bin it" Reuse Tip */}
-              <div className="rounded-xl border border-[#6FBF73]/25 bg-[#6FBF73]/[0.06] p-4 space-y-1.5">
-                <div className="flex items-center gap-2 text-xs font-medium text-[#6FBF73]">
-                  <Lightbulb className="w-3.5 h-3.5 shrink-0" />
-                  <span>Before you bin it</span>
+              {/* Reuse suggestion (Gemini only, otherwise hidden) */}
+              {activeScan.reuse_tip && (
+                <div className="rounded-xl border border-[#6FBF73]/25 bg-[#6FBF73]/[0.06] p-4 space-y-1.5">
+                  <div className="flex items-center gap-2 text-xs font-medium text-[#6FBF73]">
+                    <Lightbulb className="w-3.5 h-3.5 shrink-0" />
+                    <span>Suggestion before you bin it</span>
+                  </div>
+                  <p className="text-xs sm:text-sm text-zinc-200 leading-relaxed">{activeScan.reuse_tip}</p>
                 </div>
-                <p className="text-xs sm:text-sm text-zinc-200 leading-relaxed">
-                  {activeScan.reuse_tip || getDefaultReuseTip(activeScan.category)}
-                </p>
-              </div>
+              )}
 
               {/* Do and Don't Guidance */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pb-5 border-b border-white/10 text-xs">
@@ -1278,13 +1136,6 @@ export const SmartScanScreen: React.FC<SmartScanScreenProps> = ({
                         )
                       )}
                     </div>
-                    <input
-                      type="text"
-                      value={feedbackNote}
-                      onChange={(e) => setFeedbackNote(e.target.value)}
-                      placeholder="Optional note (e.g. foil inner liner)"
-                      className="w-full rounded-lg border border-white/15 bg-[#0B0D10] px-3 py-2 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-white/40"
-                    />
                     <div className="flex justify-end gap-2">
                       <button
                         type="button"

@@ -1,30 +1,14 @@
 /**
- * Single centralized API configuration for Survival Station / ReChakra AI.
- *
- * Backend Integration Handoff:
- * To connect the live FastAPI backend, set VITE_API_URL in `.env`
- * (or update DEFAULT_API_BASE_URL below) to your FastAPI host URL.
+ * Single API configuration. Base URL comes from VITE_API_URL
+ * (default http://localhost:8000). See docs/api.md in the repo root.
  */
-
 const env = import.meta.env as Record<string, string | undefined>;
 
-export const DEFAULT_API_BASE_URL = 'http://localhost:8000';
-
 export const API_BASE_URL: string = (
-  env.VITE_API_URL ||
-  env.VITE_API_URL ||
-  DEFAULT_API_BASE_URL
+  env.VITE_API_URL || 'http://localhost:8000'
 ).replace(/\/+$/, '');
 
-/**
- * When true (default for standalone frontend exploration), failed network calls
- * gracefully fall back to the isolated frontend adapter (`src/api/frontendAdapter.ts`).
- * Set VITE_STRICT_BACKEND=true when testing live FastAPI endpoints exclusively.
- */
-export const ENABLE_FRONTEND_FALLBACK: boolean =
-  env.VITE_STRICT_BACKEND !== 'true';
-
-const DEVICE_ID_STORAGE_KEY = 'rechakra_device_uuid_v1';
+const DEVICE_ID_STORAGE_KEY = 'code505_device_id_v1';
 
 function generateUuidV4(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -37,20 +21,21 @@ function generateUuidV4(): string {
   });
 }
 
+let memoryId: string | null = null;
+
 /**
- * Returns the persistent anonymous device UUID sent in `X-Device-Id`
- * on every FastAPI request. Generated once per browser and persisted in localStorage.
+ * Anonymous device UUID sent as `X-Device-Id` on every request.
+ * Persisted in localStorage; falls back to an in-memory id if storage is blocked.
  */
 export function getDeviceId(): string {
   try {
     const existing = window.localStorage.getItem(DEVICE_ID_STORAGE_KEY);
-    if (existing && existing.length >= 16) {
-      return existing;
-    }
+    if (existing && /^[A-Za-z0-9_.:-]{8,64}$/.test(existing)) return existing;
     const created = generateUuidV4();
     window.localStorage.setItem(DEVICE_ID_STORAGE_KEY, created);
     return created;
   } catch {
-    return generateUuidV4();
+    if (!memoryId) memoryId = generateUuidV4();
+    return memoryId;
   }
 }

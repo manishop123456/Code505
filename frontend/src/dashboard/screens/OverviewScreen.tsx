@@ -107,14 +107,7 @@ export const OverviewScreen: React.FC<OverviewScreenProps> = ({
       ? (organicDisposed + recyclableDisposed) / ordinaryDisposedTotal
       : 0);
 
-  const co2EstimateKg =
-    typeof profile?.co2_saved_estimate_kg === 'number'
-      ? profile.co2_saved_estimate_kg
-      : Number(
-          confirmedHistory
-            .reduce((sum, item) => sum + (item.co2_estimate_kg ?? 0), 0)
-            .toFixed(2)
-        );
+  const co2EstimateKg = profile?.co2_saved_estimate_kg ?? 0;
 
   const rawRank = profile?.rank ?? 'ROOKIE';
   const rankLabel =
@@ -630,7 +623,7 @@ export const OverviewScreen: React.FC<OverviewScreenProps> = ({
             <div className="min-w-0">
               <p className="text-sm font-medium text-white">About & Model Card</p>
               <p className="text-xs text-zinc-500 truncate">
-                90.6% accuracy · Limitations · Team
+                Model card · Limitations · Team
               </p>
             </div>
           </div>

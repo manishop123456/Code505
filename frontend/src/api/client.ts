@@ -1,29 +1,13 @@
 /**
- * ReChakra AI — FastAPI Integration Client
- * ----------------------------------------
- * Clean, typed API integration layer ready for direct FastAPI backend wiring.
- * Configure the single base URL in `src/api/config.ts` (or `VITE_API_BASE_URL`).
- *
- * Every request automatically includes the persistent `X-Device-Id` UUID header.
+ * Backend client. Implements docs/api.md exactly; there are no mock fallbacks.
+ * Base URL: VITE_API_URL. Every request carries X-Device-Id.
+ * No AI provider is ever called from the browser: Gemini (if enabled) sits behind the backend.
  */
-
-import { API_BASE_URL, ENABLE_FRONTEND_FALLBACK, getDeviceId } from './config';
-import {
-  adapterGetDisposalRules,
-  adapterGetExplainability,
-  adapterGetGlobalStatistics,
-  adapterGetHealth,
-  adapterGetMetrics,
-  adapterGetScanHistory,
-  adapterGetUserProfile,
-  adapterLogDisposal,
-  adapterPredictImage,
-  adapterSendChatMessage,
-  adapterSubmitFeedback,
-} from './frontendAdapter';
-import {
+import { API_BASE_URL, getDeviceId } from './config';
+import type {
   ApiErrorInfo,
   ChatResponse,
+  DisposalMetrics,
   DisposalRule,
   ExplainabilityResponse,
   FeedbackRequest,
@@ -32,17 +16,17 @@ import {
   HealthResponse,
   LogDisposalRequest,
   LogDisposalResponse,
-  MetricsResponse,
   PredictResponse,
   ScanHistoryItem,
+  StationRank,
   SupportedLanguage,
+  SwmStream,
   UserProfileResponse,
   WasteStreamCategory,
 } from './types';
 
 export class ApiClientError extends Error {
   info: ApiErrorInfo;
-
   constructor(info: ApiErrorInfo) {
     super(info.message);
     this.name = 'ApiClientError';
@@ -50,557 +34,383 @@ export class ApiClientError extends Error {
   }
 }
 
+export function isOfflineError(err: unknown): boolean {
+  return err instanceof ApiClientError && err.info.status === 'OFFLINE';
+}
+
+/** A short, friendly message for any thrown error. */
+export function describeError(err: unknown): string {
+  if (err instanceof ApiClientError) return err.info.message;
+  return 'Something went wrong. Please try again.';
+}
+
 function mapHttpError(status: number, detail?: string): ApiClientError {
-  if (status === 413) {
-    return new ApiClientError({
-      status: 413,
-      title: 'Image Exceeds 8 MB',
-      message:
-        detail ||
-        'The uploaded photograph exceeds the 8 MB upload limit. Please select a smaller image.',
-    });
+  switch (status) {
+    case 413:
+      return new ApiClientError({
+        status,
+        title: 'Image too large',
+        message: 'That photo is over the 8 MB limit. Please choose a smaller image.',
+      });
+    case 415:
+      return new ApiClientError({
+        status,
+        title: 'Unsupported image',
+        message:
+          'We could not read that image. Please use a JPEG, PNG or WebP photo (HEIC from iPhones is not supported, export it as JPEG first).',
+      });
+    case 429:
+      return new ApiClientError({
+        status,
+        title: 'Slow down a little',
+        message: 'Too many requests in a short time. Please wait a few seconds and try again.',
+      });
+    default:
+      return new ApiClientError({
+        status,
+        title: `Request failed (${status})`,
+        message: detail || 'The server could not complete this request.',
+      });
   }
-  if (status === 415) {
-    return new ApiClientError({
-      status: 415,
-      title: 'Invalid Image Format',
-      message:
-        detail ||
-        'Unsupported image format. Please use JPEG, PNG, WebP, or iPhone HEIC.',
-    });
-  }
-  if (status === 429) {
-    return new ApiClientError({
-      status: 429,
-      title: 'Rate Limit Reached',
-      message:
-        detail || 'Too many requests in a short window. Please pause and try again.',
-    });
-  }
+}
+
+function offlineError(): ApiClientError {
   return new ApiClientError({
-    status,
-    title: `Request Failed (${status})`,
-    message: detail || 'The backend could not process this request.',
+    status: 'OFFLINE',
+    title: 'Backend offline',
+    message: `Cannot reach the backend at ${API_BASE_URL}. Start it with scripts/start_backend.ps1 and try again.`,
   });
 }
 
-async function requestJson<T>(
-  path: string,
-  init: RequestInit = {},
-  timeoutMs = 7000
-): Promise<T> {
+async function rawFetch(path: string, init: RequestInit, timeoutMs: number): Promise<Response> {
   const controller = new AbortController();
   const timer = window.setTimeout(() => controller.abort(), timeoutMs);
-
   const headers = new Headers(init.headers || {});
   headers.set('X-Device-Id', getDeviceId());
-
+  let res: Response;
   try {
-    const res = await fetch(`${API_BASE_URL}${path}`, {
-      ...init,
-      headers,
-      signal: controller.signal,
-    });
-
-    if (!res.ok) {
-      let detail: string | undefined;
-      try {
-        const body = (await res.json()) as Record<string, unknown>;
-        if (typeof body.detail === 'string') detail = body.detail;
-        else if (typeof body.message === 'string') detail = body.message;
-      } catch {
-        // non-JSON error body
-      }
-      throw mapHttpError(res.status, detail);
-    }
-
-    return (await res.json()) as T;
-  } catch (err) {
-    if (err instanceof ApiClientError) throw err;
-    throw new ApiClientError({
-      status: 'OFFLINE',
-      title: 'Backend Unreachable',
-      message: `Unable to reach FastAPI server at ${API_BASE_URL}.`,
-    });
+    res = await fetch(`${API_BASE_URL}${path}`, { ...init, headers, signal: controller.signal });
+  } catch {
+    throw offlineError();
   } finally {
     window.clearTimeout(timer);
   }
+  if (!res.ok) {
+    let detail: string | undefined;
+    try {
+      const body = (await res.json()) as { detail?: unknown };
+      if (typeof body.detail === 'string') detail = body.detail;
+    } catch {
+      /* non-JSON error body */
+    }
+    throw mapHttpError(res.status, detail);
+  }
+  return res;
 }
 
-function normalizeCategory(raw: unknown): WasteStreamCategory {
-  const s = String(raw || '').toUpperCase().replace(/_/g, '-');
-  if (s.includes('NON')) return 'NON-RECYCLABLE';
-  if (s.includes('ORG') || s === 'WET') return 'ORGANIC';
-  if (s.includes('REC') || s === 'DRY') return 'RECYCLABLE';
+async function requestJson<T>(path: string, init: RequestInit = {}, timeoutMs = 8000): Promise<T> {
+  const res = await rawFetch(path, init, timeoutMs);
+  return (await res.json()) as T;
+}
+
+const jsonPost = (body: unknown): RequestInit => ({
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify(body),
+});
+
+// ---------------------------------------------------------------- mapping helpers
+
+/** API uses NON_RECYCLABLE, the UI uses NON-RECYCLABLE. */
+export function fromApiCategory(raw: unknown): WasteStreamCategory {
+  const s = String(raw ?? '').toUpperCase().replace(/-/g, '_');
+  if (s === 'ORGANIC') return 'ORGANIC';
+  if (s === 'RECYCLABLE') return 'RECYCLABLE';
   return 'NON-RECYCLABLE';
 }
-
-function normalizePercent(val: unknown): number {
-  const num = Number(val);
-  if (!Number.isFinite(num)) return 0;
-  return num <= 1 ? Number((num * 100).toFixed(1)) : Number(num.toFixed(1));
+export function toApiCategory(c: WasteStreamCategory): string {
+  return c.replace('-', '_');
 }
 
-// ============================================================================
-// 11 TYPED FASTAPI INTEGRATION FUNCTIONS
-// ============================================================================
+function streamFromBin(bin: string | undefined): SwmStream {
+  const b = (bin || '').toLowerCase();
+  if (b.includes('wet')) return 'WET';
+  if (b.includes('sanitary')) return 'SANITARY';
+  if (b.includes('special')) return 'SPECIAL CARE';
+  return 'DRY';
+}
 
-/** 1. GET /health */
+interface ApiRule {
+  id?: string;
+  item?: string;
+  category?: string;
+  bin?: string;
+  aliases?: string[];
+  prep_steps?: string[];
+  do?: string[];
+  dont?: string[];
+  source?: string;
+  bin_source?: string;
+  needs_verification?: boolean;
+  verification_notes?: string;
+}
+
+function mapRule(r: ApiRule, idx = 0): DisposalRule {
+  return {
+    id: String(r.id ?? `rule-${idx}`),
+    material: String(r.item ?? 'Item'),
+    stream: streamFromBin(r.bin),
+    category: fromApiCategory(r.category),
+    bin: String(r.bin ?? ''),
+    aliases: r.aliases ?? [],
+    prep_steps: r.prep_steps ?? [],
+    dos: r.do ?? [],
+    donts: r.dont ?? [],
+    source: String(r.source ?? ''),
+    bin_source: String(r.bin_source ?? ''),
+    needs_verification: Boolean(r.needs_verification),
+    verification_notes: String(r.verification_notes ?? ''),
+  };
+}
+
+// ---------------------------------------------------------------- endpoints
+
+/** GET /health */
 export async function getHealth(): Promise<HealthResponse> {
-  try {
-    const data = await requestJson<Partial<HealthResponse>>(
-      '/health',
-      { method: 'GET' },
-      3000
-    );
-    return {
-      ok: Boolean(data.ok),
-      is_dummy_model: Boolean(data.is_dummy_model),
-      gemini_enabled: Boolean(data.gemini_enabled),
-      explain_enabled: Boolean(data.explain_enabled),
-      db_ok: Boolean(data.db_ok),
-      model_version: data.model_version || 'MobileNetV3-Large',
-      confidence_threshold:
-        typeof data.confidence_threshold === 'number'
-          ? data.confidence_threshold
-          : 0.72,
-      nonrec_threshold:
-        typeof data.nonrec_threshold === 'number' ? data.nonrec_threshold : 0.68,
-    };
-  } catch (err) {
-    if (ENABLE_FRONTEND_FALLBACK) return adapterGetHealth();
-    throw err;
-  }
+  const d = await requestJson<Record<string, unknown>>('/health', {}, 4000);
+  return {
+    ok: d.ok === true,
+    is_dummy_model: d.is_dummy_model === true,
+    gemini_enabled: d.gemini_enabled === true,
+    explain_enabled: d.explain_enabled === true,
+    db_ok: d.db_ok === true,
+    model_version: String(d.model_version ?? ''),
+    confidence_threshold: Number(d.confidence_threshold ?? 0),
+    nonrec_threshold: Number(d.nonrec_threshold ?? 0),
+    llm_provider: typeof d.llm_provider === 'string' ? d.llm_provider : undefined,
+  };
 }
 
-/** 2. POST /predict (multipart field: `file`) */
-export async function predictImage(
-  file: File,
-  previewUrl?: string
-): Promise<PredictResponse> {
+/** POST /predict (multipart, field `file`) */
+export async function predictImage(file: File, previewUrl?: string): Promise<PredictResponse> {
   const form = new FormData();
   form.append('file', file);
-
-  try {
-    const raw = await requestJson<Record<string, unknown>>(
-      '/predict',
-      { method: 'POST', body: form },
-      18000
-    );
-
-    const category = normalizeCategory(
-      raw.category ?? raw.predicted_category ?? raw.label
-    );
-    const confidence = normalizePercent(raw.confidence ?? raw.score ?? 0);
-    const rawTop = Array.isArray(raw.top_predictions)
-      ? raw.top_predictions
-      : Array.isArray(raw.top3)
-        ? raw.top3
-        : [];
-
-    const top_predictions = rawTop
-      .slice(0, 3)
-      .map((entry: Record<string, unknown>) => ({
-        category: normalizeCategory(entry.category ?? entry.label),
-        label: String(entry.label ?? entry.category ?? 'Unknown'),
-        probability: normalizePercent(
-          entry.probability ?? entry.confidence ?? entry.score ?? 0
-        ),
-      }));
-
-    return {
-      scan_id: String(raw.scan_id ?? `scan-${Date.now()}`),
-      category,
-      material_name:
-        typeof raw.material_name === 'string'
-          ? raw.material_name
-          : typeof raw.item_name === 'string'
-            ? raw.item_name
-            : null,
-      confidence,
-      top_predictions:
-        top_predictions.length > 0
-          ? top_predictions
-          : [{ category, label: category, probability: confidence }],
-      explanation:
-        typeof raw.explanation === 'string'
-          ? raw.explanation
-          : 'Evaluated by the MobileNetV3-Large waste classifier.',
-      disposal_guidance:
-        typeof raw.disposal_guidance === 'string'
-          ? raw.disposal_guidance
-          : typeof raw.rule === 'string'
-            ? raw.rule
-            : 'Follow Mumbai SWM Rules 2026 stream segregation.',
-      prep_steps: Array.isArray(raw.prep_steps)
-        ? raw.prep_steps.map(String)
-        : Array.isArray(raw.preparation_steps)
-          ? raw.preparation_steps.map(String)
-          : ['Ensure the material is clean and free of cross-stream residue.'],
-      dos: Array.isArray(raw.dos) ? raw.dos.map(String) : undefined,
-      donts: Array.isArray(raw.donts) ? raw.donts.map(String) : undefined,
-      needs_clarification: Boolean(raw.needs_clarification),
-      clarification_prompt:
-        typeof raw.clarification_prompt === 'string'
-          ? raw.clarification_prompt
-          : undefined,
-      clarification_chips: Array.isArray(raw.clarification_chips)
-        ? raw.clarification_chips.map(String)
-        : undefined,
-      is_special_care: Boolean(raw.is_special_care),
-      explain_enabled:
-        typeof raw.explain_enabled === 'boolean' ? raw.explain_enabled : undefined,
-      image_url: previewUrl,
-      created_at: new Date().toISOString(),
-    };
-  } catch (err) {
-    if (
-      ENABLE_FRONTEND_FALLBACK &&
-      (!(err instanceof ApiClientError) || err.info.status === 'OFFLINE')
-    ) {
-      return adapterPredictImage(file, previewUrl);
-    }
-    throw err;
-  }
+  const raw = await requestJson<Record<string, unknown>>(
+    '/predict',
+    { method: 'POST', body: form },
+    30000
+  );
+  const category = fromApiCategory(raw.category);
+  const confidence = Math.round(Number(raw.confidence ?? 0) * 1000) / 10;
+  const top = Array.isArray(raw.top3) ? (raw.top3 as { category: string; confidence: number }[]) : [];
+  const rule = raw.rules as (ApiRule & { found?: boolean }) | null;
+  const found = rule && rule.found !== false ? rule : null;
+  const itemName = typeof raw.item_name === 'string' ? raw.item_name : null;
+  return {
+    scan_id: String(raw.scan_id),
+    category,
+    material_name: itemName ?? found?.item ?? null,
+    confidence,
+    top_predictions: top.map((t) => ({
+      category: fromApiCategory(t.category),
+      label: fromApiCategory(t.category),
+      probability: Math.round(Number(t.confidence) * 1000) / 10,
+    })),
+    explanation: `The model predicts ${category} with ${confidence.toFixed(1)}% confidence.`,
+    disposal_guidance: found?.bin ? `Bin: ${found.bin}` : '',
+    prep_steps: found?.prep_steps ?? [],
+    dos: found?.do,
+    donts: found?.dont,
+    reuse_tip: typeof raw.reuse_idea === 'string' ? raw.reuse_idea : undefined,
+    unverified_guidance: found ? Boolean(found.needs_verification) : undefined,
+    verification_notes: found?.verification_notes,
+    bin_label: found?.bin,
+    stream: found ? streamFromBin(found.bin) : undefined,
+    is_special_care: found ? (found.bin || '').toLowerCase().includes('special') : undefined,
+    rule_item: found?.item,
+    rule_id: found?.id,
+    needs_clarification: Boolean(raw.needs_clarification),
+    image_url: previewUrl,
+    created_at: new Date().toISOString(),
+  };
 }
 
-/** 3. POST /chat */
+/** POST /chat */
 export async function sendChatMessage(
   message: string,
   scanId: string | null = null,
   sessionId: string | null = null,
-  language: SupportedLanguage = 'en',
-  contextHint?: { activeScan?: PredictResponse | null; diversionRate?: number }
+  language: SupportedLanguage = 'en'
 ): Promise<ChatResponse> {
-  try {
-    const raw = await requestJson<Record<string, unknown>>(
-      '/chat',
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          message,
-          scan_id: scanId,
-          session_id: sessionId,
-          lang: language,
-        }),
-      },
-      16000
-    );
-
-    return {
-      reply: typeof raw.reply === 'string' ? raw.reply : '',
-      session_id:
-        typeof raw.session_id === 'string'
-          ? raw.session_id
-          : sessionId || `session-${Date.now()}`,
-      chips: Array.isArray(raw.chips) ? raw.chips.map(String) : [],
-      resolved: Boolean(raw.resolved),
-      final_category: raw.final_category
-        ? normalizeCategory(raw.final_category)
-        : null,
-      rule: typeof raw.rule === 'string' ? raw.rule : null,
-      provider: typeof raw.provider === 'string' ? raw.provider : 'ReChakra Agent',
-    };
-  } catch (err) {
-    if (
-      ENABLE_FRONTEND_FALLBACK &&
-      (!(err instanceof ApiClientError) || err.info.status === 'OFFLINE')
-    ) {
-      return adapterSendChatMessage(
-        message,
-        scanId,
-        sessionId,
-        language,
-        contextHint?.activeScan,
-        contextHint?.diversionRate
-      );
-    }
-    throw err;
-  }
+  const raw = await requestJson<Record<string, unknown>>(
+    '/chat',
+    jsonPost({ message, scan_id: scanId, session_id: sessionId, lang: language }),
+    30000
+  );
+  const rule = raw.rule as ApiRule | null | undefined;
+  return {
+    reply: String(raw.reply ?? ''),
+    session_id: String(raw.session_id ?? sessionId ?? ''),
+    chips: Array.isArray(raw.chips) ? raw.chips.map(String) : [],
+    resolved: raw.resolved === true,
+    final_category: raw.final_category ? fromApiCategory(raw.final_category) : null,
+    rule: rule?.item ?? null,
+    rule_detail: rule ? mapRule(rule) : null,
+    provider: String(raw.provider ?? 'offline'),
+  };
 }
 
-/** 4. POST /log */
-export async function logDisposal(
-  data: LogDisposalRequest
-): Promise<LogDisposalResponse> {
-  try {
-    const raw = await requestJson<Record<string, unknown>>('/log', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(data),
-    });
-    return {
-      ok: raw.ok !== false,
-      logged_at:
-        typeof raw.logged_at === 'string'
-          ? raw.logged_at
-          : new Date().toISOString(),
-      duplicate: Boolean(raw.duplicate),
-      message:
-        typeof raw.message === 'string'
-          ? raw.message
-          : 'Disposal confirmed and logged.',
-    };
-  } catch (err) {
-    if (
-      ENABLE_FRONTEND_FALLBACK &&
-      (!(err instanceof ApiClientError) || err.info.status === 'OFFLINE')
-    ) {
-      return adapterLogDisposal(data);
-    }
-    throw err;
-  }
+/** POST /log */
+export async function logDisposal(data: LogDisposalRequest): Promise<LogDisposalResponse> {
+  const raw = await requestJson<Record<string, unknown>>(
+    '/log',
+    jsonPost({
+      scan_id: data.scan_id,
+      category: toApiCategory(data.category),
+      item_name: data.material_name ?? null,
+      rule_id: data.rule_id ?? null,
+    })
+  );
+  return {
+    ok: raw.ok === true,
+    item: String(raw.item ?? ''),
+    category: fromApiCategory(raw.category),
+    special_care: raw.special_care === true,
+    metrics: mapMetrics(raw.metrics as Record<string, unknown>),
+  };
 }
 
-/** 5. POST /feedback */
-export async function submitFeedback(
-  data: FeedbackRequest
-): Promise<FeedbackResponse> {
-  try {
-    const raw = await requestJson<Record<string, unknown>>('/feedback', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(data),
-    });
-    return {
-      ok: raw.ok !== false,
-      message:
-        typeof raw.message === 'string'
-          ? raw.message
-          : 'Correction recorded for model review.',
-    };
-  } catch (err) {
-    if (
-      ENABLE_FRONTEND_FALLBACK &&
-      (!(err instanceof ApiClientError) || err.info.status === 'OFFLINE')
-    ) {
-      return adapterSubmitFeedback(data);
-    }
-    throw err;
-  }
+/** POST /feedback */
+export async function submitFeedback(data: FeedbackRequest): Promise<FeedbackResponse> {
+  const raw = await requestJson<{ ok?: boolean; feedback_count?: number }>(
+    '/feedback',
+    jsonPost({ scan_id: data.scan_id, correct_category: toApiCategory(data.correct_category) })
+  );
+  return {
+    ok: raw.ok === true,
+    message: `Thanks, correction saved (${raw.feedback_count ?? 0} received so far).`,
+  };
 }
 
-/** 6. GET /explain/{scan_id} */
-export async function getExplainability(
-  scanId: string
-): Promise<ExplainabilityResponse> {
-  const controller = new AbortController();
-  const timer = window.setTimeout(() => controller.abort(), 12000);
-
-  try {
-    const res = await fetch(
-      `${API_BASE_URL}/explain/${encodeURIComponent(scanId)}`,
-      {
-        method: 'GET',
-        headers: { 'X-Device-Id': getDeviceId() },
-        signal: controller.signal,
-      }
-    );
-
-    if (!res.ok) {
-      throw mapHttpError(res.status);
-    }
-
-    const ct = res.headers.get('content-type') || '';
-    if (ct.startsWith('image/')) {
-      const blob = await res.blob();
-      return {
-        scan_id: scanId,
-        heatmap_url: URL.createObjectURL(blob),
-        width: 448,
-        height: 448,
-        highlighted_regions:
-          'Warmer regions highlight the highest spatial gradient activation in MobileNetV3-Large.',
-      };
-    }
-
-    const json = (await res.json()) as Record<string, unknown>;
-    const url =
-      typeof json.heatmap_base64 === 'string'
-        ? `data:image/png;base64,${json.heatmap_base64}`
-        : typeof json.heatmap_url === 'string'
-          ? json.heatmap_url
-          : '';
-    return {
-      scan_id: scanId,
-      heatmap_url: url,
-      width: Number(json.width) || 448,
-      height: Number(json.height) || 448,
-      highlighted_regions:
-        typeof json.explanation === 'string'
-          ? json.explanation
-          : 'Grad-CAM attention map highlighting decisive material features.',
-    };
-  } catch (err) {
-    if (ENABLE_FRONTEND_FALLBACK) {
-      return adapterGetExplainability(scanId);
-    }
-    throw err;
-  } finally {
-    window.clearTimeout(timer);
-  }
+/** GET /explain/{scan_id}: returns a PNG, exposed as an object URL. */
+export async function getExplainability(scanId: string): Promise<ExplainabilityResponse> {
+  const res = await rawFetch(`/explain/${encodeURIComponent(scanId)}`, {}, 30000);
+  const blob = await res.blob();
+  return {
+    scan_id: scanId,
+    heatmap_url: URL.createObjectURL(blob),
+    width: 448,
+    height: 448,
+    highlighted_regions: 'Red areas raised the predicted class score the most (Grad-CAM).',
+  };
 }
 
-/** 7. GET /metrics */
-export async function getMetrics(): Promise<MetricsResponse> {
-  try {
-    return await requestJson<MetricsResponse>('/metrics', { method: 'GET' }, 4000);
-  } catch (err) {
-    if (ENABLE_FRONTEND_FALLBACK) return adapterGetMetrics();
-    throw err;
-  }
+function mapMetrics(m: Record<string, unknown>): DisposalMetrics {
+  const counts = (m?.counts ?? {}) as Record<string, number>;
+  const recent = Array.isArray(m?.recent) ? (m.recent as { ts: number; item: string; category: string }[]) : [];
+  return {
+    total: Number(m?.total ?? 0),
+    counts: {
+      organic: Number(counts.organic ?? 0),
+      recyclable: Number(counts.recyclable ?? 0),
+      non_recyclable: Number(counts.non_recyclable ?? 0),
+    },
+    diversion_rate: Number(m?.diversion_rate ?? 0),
+    co2_saved_kg_estimate: Number(m?.co2_saved_kg_estimate ?? m?.co2_saved_kg ?? 0),
+    co2_is_estimate: true,
+    co2_note: String(m?.co2_note ?? ''),
+    feedback_count: Number(m?.feedback_count ?? 0),
+    special_care_authorised_channel: Number(m?.special_care_authorised_channel ?? 0),
+    plain_non_recyclable: Number(m?.plain_non_recyclable ?? 0),
+    special_care_caption: String(m?.special_care_caption ?? ''),
+    recent: recent.map((r) => ({ ts: r.ts, item: r.item, category: fromApiCategory(r.category) })),
+  };
 }
 
-/** 8. GET /me */
+/** GET /metrics?scope=me|global (disposal impact numbers, not model accuracy) */
+export async function getMetrics(scope: 'me' | 'global' = 'global'): Promise<DisposalMetrics> {
+  return mapMetrics(await requestJson<Record<string, unknown>>(`/metrics?scope=${scope}`));
+}
+
+/** GET /me + GET /metrics?scope=me combined into one profile */
 export async function getUserProfile(): Promise<UserProfileResponse> {
-  try {
-    const raw = await requestJson<Record<string, unknown>>(
-      '/me',
-      { method: 'GET' },
-      4000
-    );
-    const organic = Number(raw.organic_count ?? 0);
-    const recyclable = Number(raw.recyclable_count ?? 0);
-    const nonRec = Number(raw.non_recyclable_count ?? 0);
-    const totalScans = Number(raw.total_scans ?? organic + recyclable + nonRec);
-    const rankRaw = String(raw.rank ?? 'ROOKIE').toUpperCase();
-    const rank =
-      rankRaw === 'GUARDIAN' || rankRaw === 'OPERATIVE' || rankRaw === 'ROOKIE'
-        ? rankRaw
-        : 'ROOKIE';
-    const rawRate = Number(raw.diversion_rate ?? 0);
-    const diversion =
-      rawRate > 1
-        ? rawRate / 100
-        : totalScans > 0 && !Number.isFinite(rawRate)
-          ? (organic + recyclable) / totalScans
-          : rawRate;
-
-    return {
-      device_id:
-        typeof raw.device_id === 'string' ? raw.device_id : getDeviceId(),
-      items_logged: Number(raw.items_logged ?? 0),
-      streak_days: Number(raw.streak_days ?? 0),
-      rank,
-      total_scans: totalScans,
-      organic_count: organic,
-      recyclable_count: recyclable,
-      non_recyclable_count: nonRec,
-      special_care_count: Number(raw.special_care_count ?? 0),
-      diversion_rate: Math.max(0, Math.min(1, diversion)),
-      feedback_count:
-        typeof raw.feedback_count === 'number' ? raw.feedback_count : undefined,
-      co2_saved_estimate_kg:
-        typeof raw.co2_saved_estimate_kg === 'number'
-          ? raw.co2_saved_estimate_kg
-          : null,
-    };
-  } catch (err) {
-    if (ENABLE_FRONTEND_FALLBACK) return adapterGetUserProfile();
-    throw err;
-  }
+  const [me, mine] = await Promise.all([
+    requestJson<Record<string, unknown>>('/me'),
+    getMetrics('me'),
+  ]);
+  const rank = String(me.rank ?? 'ROOKIE').toUpperCase();
+  return {
+    device_id: String(me.device_id ?? getDeviceId()),
+    items_logged: Number(me.items_logged ?? 0),
+    streak_days: Number(me.streak_days ?? 0),
+    rank: (['ROOKIE', 'OPERATIVE', 'GUARDIAN'].includes(rank) ? rank : 'ROOKIE') as StationRank,
+    total_scans: mine.total,
+    organic_count: mine.counts.organic,
+    recyclable_count: mine.counts.recyclable,
+    non_recyclable_count: mine.plain_non_recyclable,
+    special_care_count: mine.special_care_authorised_channel,
+    diversion_rate: mine.diversion_rate,
+    feedback_count: mine.feedback_count,
+    co2_saved_estimate_kg: mine.co2_saved_kg_estimate,
+    co2_is_estimate: true,
+  };
 }
 
-/** 9. GET /history?limit=20 */
+/** GET /history?limit=20 */
 export async function getScanHistory(limit = 20): Promise<ScanHistoryItem[]> {
-  try {
-    const raw = await requestJson<unknown>(
-      `/history?limit=${limit}`,
-      { method: 'GET' },
-      4000
-    );
-    const list = Array.isArray(raw)
-      ? raw
-      : Array.isArray((raw as Record<string, unknown>)?.items)
-        ? ((raw as Record<string, unknown>).items as unknown[])
-        : [];
-
-    return list.map((entry) => {
-      const r = entry as Record<string, unknown>;
-      return {
-        scan_id: String(r.scan_id ?? r.id ?? `scan-${Date.now()}`),
-        image_url: typeof r.image_url === 'string' ? r.image_url : null,
-        item_name: String(
-          r.material_name ?? r.item_name ?? r.category ?? 'Classified Item'
-        ),
-        category: normalizeCategory(r.final_category ?? r.category),
-        confidence:
-          typeof r.confidence === 'number' ? normalizePercent(r.confidence) : null,
-        timestamp:
-          typeof r.timestamp === 'string'
-            ? r.timestamp
-            : typeof r.created_at === 'string'
-              ? r.created_at
-              : new Date().toISOString(),
-        needs_clarification: Boolean(r.needs_clarification),
-        clarified: Boolean(r.clarified ?? r.resolved),
-        confirmed_disposal: Boolean(r.confirmed_disposal ?? r.logged),
-        is_special_care: Boolean(r.is_special_care),
-        co2_estimate_kg:
-          typeof r.co2_estimate_kg === 'number' ? r.co2_estimate_kg : null,
-      };
-    });
-  } catch (err) {
-    if (ENABLE_FRONTEND_FALLBACK) return adapterGetScanHistory(limit);
-    throw err;
-  }
+  const raw = await requestJson<{
+    scans?: Record<string, unknown>[];
+    disposals?: Record<string, unknown>[];
+  }>(`/history?limit=${limit}`);
+  const disposals = raw.disposals ?? [];
+  const logged = new Map<string, Record<string, unknown>>();
+  for (const d of disposals) if (typeof d.scan_id === 'string') logged.set(d.scan_id, d);
+  return (raw.scans ?? []).map((s) => {
+    const disposal = logged.get(String(s.scan_id));
+    const category = fromApiCategory(s.resolved_category ?? s.category);
+    const binName = typeof disposal?.bin === 'string' ? disposal.bin : undefined;
+    return {
+      scan_id: String(s.scan_id),
+      image_url: null,
+      item_name: String(disposal?.item_name ?? s.item_name ?? category),
+      category,
+      confidence: typeof s.confidence === 'number' ? Math.round(s.confidence * 1000) / 10 : null,
+      timestamp: String(s.created_at ?? ''),
+      needs_clarification: s.needs_clarification === true,
+      clarified: Boolean(s.resolved_category),
+      confirmed_disposal: Boolean(disposal),
+      is_special_care: disposal?.special_care === true,
+      stream: binName ? streamFromBin(binName) : undefined,
+      bin: binName,
+    };
+  });
 }
 
-/** 10. GET /rules */
+/** GET /rules (full list) */
 export async function getDisposalRules(): Promise<DisposalRule[]> {
-  try {
-    const raw = await requestJson<unknown>('/rules', { method: 'GET' }, 4000);
-    const list = Array.isArray(raw)
-      ? raw
-      : Array.isArray((raw as Record<string, unknown>)?.rules)
-        ? ((raw as Record<string, unknown>).rules as unknown[])
-        : [];
-
-    return list.map((entry, idx) => {
-      const r = entry as Record<string, unknown>;
-      const rawStream = String(r.stream ?? 'DRY').toUpperCase();
-      const stream =
-        rawStream === 'WET' ||
-        rawStream === 'DRY' ||
-        rawStream === 'SANITARY' ||
-        rawStream === 'SPECIAL CARE'
-          ? rawStream
-          : rawStream.includes('SPECIAL')
-            ? 'SPECIAL CARE'
-            : 'DRY';
-      return {
-        id: String(r.id ?? `rule-${idx + 1}`),
-        material: String(r.material ?? r.name ?? 'Material Rule'),
-        stream,
-        category: normalizeCategory(r.category),
-        prep_steps: Array.isArray(r.prep_steps) ? r.prep_steps.map(String) : [],
-        dos: Array.isArray(r.dos) ? r.dos.map(String) : [],
-        donts: Array.isArray(r.donts) ? r.donts.map(String) : [],
-        disposal_instructions: String(r.disposal_instructions ?? r.rule ?? ''),
-        source: String(r.source ?? 'SWM Rules 2026'),
-        needs_verification: Boolean(r.needs_verification),
-      };
-    });
-  } catch (err) {
-    if (ENABLE_FRONTEND_FALLBACK) return adapterGetDisposalRules();
-    throw err;
-  }
+  const raw = await requestJson<{ rules?: ApiRule[] }>('/rules');
+  return (raw.rules ?? []).map(mapRule);
 }
 
-/** 11. GET /stats/global */
+/** GET /stats/global */
 export async function getGlobalStatistics(): Promise<GlobalStatisticsResponse> {
-  try {
-    return await requestJson<GlobalStatisticsResponse>(
-      '/stats/global',
-      { method: 'GET' },
-      4000
-    );
-  } catch (err) {
-    if (ENABLE_FRONTEND_FALLBACK) return adapterGetGlobalStatistics();
-    throw err;
-  }
+  const [raw, gm] = await Promise.all([
+    requestJson<Record<string, unknown>>('/stats/global'),
+    getMetrics('global'),
+  ]);
+  const c = (raw.counts ?? {}) as Record<string, number>;
+  return {
+    total_scans: Number(raw.total_scans ?? 0),
+    confirmed_disposals: Number(raw.total_disposals ?? 0),
+    organic_count: Number(c.organic ?? 0),
+    recyclable_count: Number(c.recyclable ?? 0),
+    non_recyclable_count: gm.plain_non_recyclable,
+    special_care_count: gm.special_care_authorised_channel,
+    co2_saved_estimate_kg: gm.co2_saved_kg_estimate,
+    diversion_rate: Number(raw.diversion_rate ?? 0),
+    feedback_count: Number(raw.feedback_count ?? 0),
+  };
 }
 
-export * from './config';
+export { getDeviceId, API_BASE_URL };
 export * from './types';

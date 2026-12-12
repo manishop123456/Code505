@@ -1,3 +1,4 @@
+import card from '../data/model_card_data.json';
 import React, { useEffect, useState } from 'react';
 import { ArrowRight, Pause, Play } from 'lucide-react';
 import { motion } from 'motion/react';
@@ -21,7 +22,7 @@ const CIRCULAR_STAGES: CircularStage[] = [
       'MobileNetV3-Large evaluates surface grain, specular reflections, and seam structure—routing uncertain items below threshold to clarification instead of guessing.',
     mumbaiContext:
       'Distinguishes lookalike foil-lined snack pouches and PE-lined cups from clean mono-material paper before disposal.',
-    outcome: '90.6% overall test accuracy; 0.792 non-recyclable precision after clarification.',
+    outcome: `Test accuracy ${card.test.accuracy.toFixed(3)}, macro-F1 ${card.test.macro_f1.toFixed(3)} (non-recyclable precision ${card.test_with_clarification.per_class.NON_RECYCLABLE.precision.toFixed(3)} after clarification).`,
   },
   {
     index: '02',

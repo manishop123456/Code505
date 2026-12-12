@@ -250,67 +250,6 @@ export async function processImageForUpload(
   };
 }
 
-/**
- * Generates a clean 448x448 Grad-CAM style attention heatmap data URL
- * strictly for clearly marked DEMO MODE preview when GET /explain/{scan_id}
- * is unavailable offline.
- */
-export function generateDemoGradCamHeatmap(seedKey: string): string {
-  const size = 448;
-  const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return '';
-
-  // Deterministic pseudo-random offset from seedKey
-  let hash = 0;
-  for (let i = 0; i < seedKey.length; i++) {
-    hash = (hash * 31 + seedKey.charCodeAt(i)) % 10000;
-  }
-  const cx1 = size * (0.42 + ((hash % 16) / 100));
-  const cy1 = size * (0.44 + (((hash >> 3) % 14) / 100));
-  const cx2 = size * (0.58 - ((hash % 18) / 100));
-  const cy2 = size * (0.56 - (((hash >> 2) % 12) / 100));
-
-  ctx.fillStyle = '#071018';
-  ctx.fillRect(0, 0, size, size);
-
-  // Secondary cooler activation lobe
-  const g2 = ctx.createRadialGradient(cx2, cy2, 16, cx2, cy2, 165);
-  g2.addColorStop(0, 'rgba(56, 189, 248, 0.72)');
-  g2.addColorStop(0.45, 'rgba(16, 185, 129, 0.48)');
-  g2.addColorStop(1, 'rgba(7, 16, 24, 0)');
-  ctx.fillStyle = g2;
-  ctx.fillRect(0, 0, size, size);
-
-  // Primary hot Grad-CAM activation lobe (amber -> red-orange -> emerald edge)
-  const g1 = ctx.createRadialGradient(cx1, cy1, 10, cx1, cy1, 148);
-  g1.addColorStop(0, 'rgba(255, 240, 170, 0.95)');
-  g1.addColorStop(0.24, 'rgba(245, 158, 11, 0.88)');
-  g1.addColorStop(0.55, 'rgba(239, 68, 68, 0.52)');
-  g1.addColorStop(0.8, 'rgba(16, 185, 129, 0.28)');
-  g1.addColorStop(1, 'rgba(7, 16, 24, 0)');
-  ctx.fillStyle = g1;
-  ctx.fillRect(0, 0, size, size);
-
-  // Subtle calibration grid lines
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
-  ctx.lineWidth = 1;
-  for (let i = 1; i < 4; i++) {
-    const p = (size / 4) * i;
-    ctx.beginPath();
-    ctx.moveTo(p, 0);
-    ctx.lineTo(p, size);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(0, p);
-    ctx.lineTo(size, p);
-    ctx.stroke();
-  }
-
-  return canvas.toDataURL('image/png');
-}
 
 export function formatFileSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
