@@ -11,7 +11,7 @@ Expect roughly 10-25 minutes on a free T4 GPU (not measured yet - we have not ru
 
 ## B. Run the notebook
 1. Open https://colab.research.google.com -> **File -> Open notebook -> GitHub** tab, paste `manishop123456/Code505`,
-   choose branch **`data-model-track`**, and open `model/train_colab.ipynb`.
+   choose branch **`main`**, and open `model/train_colab.ipynb`.
    (Alternative: download the notebook from GitHub and use File -> Upload notebook.)
 2. **Runtime -> Change runtime type -> T4 GPU -> Save.**
 3. **Runtime -> Run all.**

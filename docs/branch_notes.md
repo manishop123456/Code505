@@ -24,7 +24,7 @@ Possible conflict: `README.md` (edited here: dataset section only) and `.gitigno
 ## Merge notes
 1. After Colab: commit `artifacts.zip` contents (weights, `classes.json`, `train_history.json`, `docs/eval.md`, `docs/confusion_matrix.png`), then fill the README results from `docs/eval.md`.
 2. Merge into `main` only after that, or merge now and add artifacts later; the app works either way (dummy model badge shows until weights exist).
-3. Notebook clones branch `data-model-track`; if this branch is merged and deleted, change that one string in cell 1 of the notebook to `main`.
+3. Notebook now clones `main` (changed after the merge), so `data-model-track` can be deleted without breaking it.
 
 ## Things the frontend branch / teammate should know (NOT done here)
 - `/predict` and `/chat` contracts are unchanged, so no frontend change is needed to use real weights.
