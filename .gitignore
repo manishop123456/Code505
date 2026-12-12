@@ -28,3 +28,5 @@ data/feedback/
 
 # packaged training data / artifacts
 *.zip
+backend/data/
+*.db.bak*

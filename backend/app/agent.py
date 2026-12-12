@@ -25,14 +25,19 @@ TOOL_SPECS = [
 
 
 class Tools:
-    def __init__(self, scans: dict):
-        self.scans = scans
+    """Tool implementations. scans: dict or callable(scan_id)->scan dict|None; db/user: needed for log_disposal and get_metrics."""
+    def __init__(self, scans, db=None, user=None):
+        self.scans, self.db, self.user = scans, db, user
     def classify_image(self, scan_id: str):
-        s = self.scans.get(scan_id)
+        s = self.scans(scan_id) if callable(self.scans) else self.scans.get(scan_id)
         return s if s else {"error": "unknown scan_id"}
     def get_disposal_rules(self, item: str, city: str = "Mumbai"): return rules.get_disposal_rules(item, city)
-    def log_disposal(self, item: str, category: str): return metrics.log_disposal(item, category)
-    def get_metrics(self): return metrics.get_metrics()
+    def log_disposal(self, item: str, category: str):
+        if self.db is None: return {"ok": False, "error": "logging unavailable"}
+        return metrics.log_disposal(self.db, self.user, item, category)
+    def get_metrics(self):
+        if self.db is None: return {"error": "metrics unavailable"}
+        return metrics.get_metrics(self.db)
     def call(self, name, args):
         if name not in {t["name"] for t in TOOL_SPECS}: return {"error": f"unknown tool {name}"}
         try: return getattr(self, name)(**(args or {}))

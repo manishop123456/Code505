@@ -1,10 +1,8 @@
-import io, os, tempfile
-os.environ["DB_PATH"] = os.path.join(tempfile.mkdtemp(), "t.db")
-os.environ["LLM_PROVIDER"] = "offline"
+import io
 from fastapi.testclient import TestClient
 from PIL import Image
 from app.main import app
-from app import rules, metrics
+from app import rules
 
 c = TestClient(app)
 
@@ -23,7 +21,7 @@ def test_low_confidence_flag(monkeypatch):
     assert r["needs_clarification"] is True and r["rules"] is None
 
 def test_bad_image():
-    assert c.post("/predict", files={"file": ("a.jpg", b"nope", "image/jpeg")}).status_code == 400
+    assert c.post("/predict", files={"file": ("a.jpg", b"nope", "image/jpeg")}).status_code == 415
 
 def test_rules_found_and_unknown():
     assert rules.get_disposal_rules("plastic bottle")["bin"] == "dry"
