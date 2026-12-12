@@ -293,3 +293,22 @@ def test_postgres_migration_and_insert():
     from sqlalchemy.orm import Session
     with Session(e) as s:
         u = User(device_id="pg-test-" + os.urandom(4).hex()); s.add(u); s.commit(); assert s.get(User, u.id)
+
+
+# ---------- API docs page + demo_check helpers ----------
+def test_openapi_is_documented_for_judges():
+    o = client.get("/openapi.json").json()
+    assert o["info"]["title"] and "Mumbai" in o["info"]["description"] and o["info"]["version"]
+    assert {t["name"] for t in o["tags"]} >= {"Scan", "Assistant", "Impact", "Rules", "Feedback", "System"}
+    for path, ops in o["paths"].items():
+        for m, d in ops.items():
+            assert d.get("summary") and d.get("tags") and d["responses"].get("200"), f"{m} {path} lacks summary/tags/200"
+    assert "example" in o["paths"]["/predict"]["post"]["responses"]["200"]["content"]["application/json"]
+    assert client.get("/docs").status_code == 200
+
+
+def test_demo_check_png_helper_makes_valid_images():
+    import demo_check
+    for seed in (0, 3):
+        im = Image.open(io.BytesIO(demo_check.png(seed=seed))); im.load(); assert im.size == (96, 96)
+    assert client.post("/predict", files={"file": ("a.png", demo_check.png(seed=2), "image/png")}).status_code == 200

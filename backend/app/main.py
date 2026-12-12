@@ -1,10 +1,10 @@
 import hashlib, hmac, io, os, shutil, tempfile, time, uuid, zipfile
-from fastapi import Depends, FastAPI, File, Header, HTTPException, Request, Response, UploadFile
+from fastapi import Depends, FastAPI, File, Header, HTTPException, Query, Request, Response, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from slowapi import Limiter
 from slowapi.errors import RateLimitExceeded
 from slowapi.util import get_remote_address
@@ -17,7 +17,34 @@ from .models import ChatMessage, ChatSession, Feedback, Scan, User
 if os.getenv("AUTO_MIGRATE", "1") != "0":
     dbm.upgrade_head()          # apply Alembic migrations; set AUTO_MIGRATE=0 to run `alembic upgrade head` yourself
 
-app = FastAPI(title="Waste Sorting & Circular Economy Agent")
+DESCRIPTION = """
+**Waste Sorting & Circular Economy Agent** - Team Doctor Doom (TEAM11), problem Code505.
+
+Photo in, disposal advice out, for **Mumbai (BMC)** under the **SWM Rules 2026** four streams: *wet, dry, sanitary, special care*.
+
+* **Classifier**: MobileNetV3 sorts a photo into `ORGANIC`, `RECYCLABLE` or `NON_RECYCLABLE`. When it is unsure it asks instead of guessing (clarification dialogue in `/chat`).
+* **Assistant**: answers disposal questions *only* from the rules file `backend/rules/mumbai_rules.json`. If there is no rule it says so. Rules marked `needs_verification` are **not** confirmed official BMC rules.
+* **Impact**: diversion rate = (recyclable + organic) / total. CO2 figures are always an **estimate** from placeholder factors.
+
+**Identity**: send `X-Device-Id` (a random id kept by the client). No login, no personal data. Without it you share the `anonymous` user.
+**Errors** are JSON `{"detail": "...", "request_id": "..."}`. **Limits**: uploads max 8 MB; `/predict` 30/min and `/chat` 60/min per device.
+**Model results** (held-out test set, 2,617 images): macro-F1 0.831, accuracy 0.906; weakest class is NON_RECYCLABLE (see README / docs/eval.md).
+"""
+TAGS = [{"name": "Scan", "description": "Classify a photo and explain what the model looked at."},
+        {"name": "Assistant", "description": "Chat grounded in the Mumbai rules, including the clarification dialogue."},
+        {"name": "Impact", "description": "Log disposals and read diversion metrics, history, rank and streak."},
+        {"name": "Rules", "description": "The Mumbai knowledge base (SWM Rules 2026, four streams)."},
+        {"name": "Feedback", "description": "Corrections from users, and the admin export for retraining."},
+        {"name": "System", "description": "Health and status."}]
+app = FastAPI(title="Waste Sorting & Circular Economy Agent", version="1.0.0", description=DESCRIPTION, openapi_tags=TAGS,
+              contact={"name": "Team Doctor Doom (TEAM11)", "url": "https://github.com/manishop123456/Code505"})
+
+
+def ex(example, description="OK"):
+    return {"description": description, "content": {"application/json": {"example": example}}}
+
+
+ERR = {"detail": "Message explaining what went wrong", "request_id": "9f2c1a7e4b3d5a60"}
 app.add_middleware(CORSMiddleware, allow_origins=config.CORS_ORIGINS or ["*"], allow_methods=["*"], allow_headers=["*"],
                    expose_headers=["X-Request-ID"])
 
@@ -97,16 +124,28 @@ def _get_scan(db, scan_id) -> Scan | None:
 
 
 # ---------- endpoints ----------
-@app.get("/health")
+@app.get("/health", tags=["System"], summary="Service health", responses={200: ex({
+    "ok": True, "model": "model.torchscript.pt", "model_version": "model.torchscript.pt@912450f8", "is_dummy_model": False, "llm_provider": "offline",
+    "confidence_threshold": 0.6, "nonrec_threshold": 0.85, "gemini_enabled": False, "explain_enabled": True, "db_ok": True})})
 def health():
+    """Is the API up, is the database reachable, and which optional features are on (`gemini_enabled`, `explain_enabled`). `is_dummy_model: true` means the real weights are missing."""
     return {"ok": True, "model": clf.name, "model_version": MODEL_VERSION, "is_dummy_model": clf.is_dummy, "llm_provider": provider.name,
             "confidence_threshold": config.CONF_THRESHOLD, "nonrec_threshold": config.NONREC_THRESHOLD,
             "gemini_enabled": provider.name == "gemini", "explain_enabled": bool(gradcam and gradcam.enabled), "db_ok": dbm.ping()}
 
 
-@app.post("/predict")
+@app.post("/predict", tags=["Scan"], summary="Classify a photo", responses={
+    200: ex({"scan_id": "3f1c0d8e-5a52-4c3e-9a57-0d6c1f6f2b11", "category": "RECYCLABLE", "fine_class": None, "confidence": 0.93,
+             "top3": [{"category": "RECYCLABLE", "confidence": 0.93}, {"category": "NON_RECYCLABLE", "confidence": 0.05}, {"category": "ORGANIC", "confidence": 0.02}],
+             "needs_clarification": False, "model": "model.torchscript.pt", "is_dummy_model": False, "item_name": None, "reuse_idea": None,
+             "rules": {"found": True, "item": "Recyclable dry waste (general)", "category": "RECYCLABLE", "bin": "dry", "needs_verification": True}}, "Classification"),
+    413: ex(ERR, "Image larger than 8 MB"), 415: ex(ERR, "Not a decodable JPEG/PNG/WebP/BMP/GIF"), 429: ex(ERR, "Rate limit (30/min per device)")})
 @limiter.limit(lambda: config.RATE_PREDICT)
-async def predict(request: Request, file: UploadFile = File(...), db=Depends(dbm.get_db), user: User = Depends(current_user)):
+async def predict(request: Request, file: UploadFile = File(..., description="Photo of one waste item (JPEG, PNG, WebP, BMP or GIF; max 8 MB)"),
+                  db=Depends(dbm.get_db), user: User = Depends(current_user)):
+    """Upload a photo as multipart field `file`. Returns the category, confidence and top-3.
+    If `needs_clarification` is true (confidence below 0.6, or a NON_RECYCLABLE guess below 0.85) the model is not sure: open `/chat` with this `scan_id` to resolve it, and `rules` is null.
+    `item_name` and `reuse_idea` are filled only when Gemini is enabled. The image is stored (EXIF/GPS removed) so `/explain` and `/feedback` work later."""
     data = await store.read_upload(file)
     res = await run_in_threadpool(clf.predict, data)
     res.update(await run_in_threadpool(provider.describe, data, res["category"]))  # item_name / reuse_idea: Gemini only, else null; never changes the category
@@ -124,15 +163,20 @@ async def predict(request: Request, file: UploadFile = File(...), db=Depends(dbm
 
 
 class ChatIn(BaseModel):
-    message: str
-    session_id: str | None = None
-    scan_id: str | None = None
-    lang: str = "en"   # en | hi | mr (reply language; honoured by the Gemini provider only)
+    message: str = Field(examples=["How do I dispose of a greasy pizza box?"])
+    session_id: str | None = Field(None, description="Send back the session_id from the previous reply to continue a conversation.")
+    scan_id: str | None = Field(None, description="The scan being discussed; if it needs clarification the dialogue runs first.")
+    lang: str = Field("en", description="en | hi | mr. Reply language; honoured by the Gemini provider only (offline replies are English).")
 
 
-@app.post("/chat")
+@app.post("/chat", tags=["Assistant"], summary="Ask the assistant (answers only from the Mumbai rules)", responses={
+    200: ex({"session_id": "b7d4...", "reply": "Plastic bottle: put in the **dry** bin. Steps: Empty it; rinse it; ...", "chips": [], "resolved": False,
+             "final_category": None, "rule": None, "tools_used": ["get_disposal_rules"], "provider": "offline"}, "Reply (clarification replies carry tap-to-answer `chips`)"),
+    429: ex(ERR, "Rate limit (60/min per device)")})
 @limiter.limit(lambda: config.RATE_CHAT)
 def chat(request: Request, body: ChatIn, db=Depends(dbm.get_db), user: User = Depends(current_user)):
+    """Disposal questions are answered **only** from the rules JSON; with no matching rule the assistant says it won't guess.
+    If `scan_id` points to a scan that `needs_clarification`, a short dialogue (at most 2 questions) runs first: each reply has `chips` to tap, and the last one has `resolved: true` with `final_category` and `rule`."""
     scan = _get_scan(db, body.scan_id) if body.scan_id else None
     sess = db.get(ChatSession, _uuid(body.session_id)) if _uuid(body.session_id) else None
     is_new = sess is None or sess.user_id != user.id
@@ -167,14 +211,16 @@ def chat(request: Request, body: ChatIn, db=Depends(dbm.get_db), user: User = De
 
 
 class LogIn(BaseModel):
-    category: str | None = None   # defaults to the scan's resolved/predicted category
+    category: str | None = Field(None, description="ORGANIC | RECYCLABLE | NON_RECYCLABLE. Defaults to the scan's resolved/predicted category.", examples=["RECYCLABLE"])
     scan_id: str | None = None
-    item_name: str | None = None
-    rule_id: str | None = None
-    item: str | None = None       # legacy alias of item_name
+    item_name: str | None = Field(None, examples=["plastic bottle"])
+    rule_id: str | None = Field(None, description="Rule id or display name from /rules; lets the server tag special-care items.")
+    item: str | None = Field(None, description="Legacy alias of item_name.")
 
 
-@app.post("/log")
+@app.post("/log", tags=["Impact"], summary="Log that an item was disposed of", responses={
+    200: ex({"ok": True, "item": "plastic bottle", "category": "RECYCLABLE", "special_care": False, "metrics": {"total_items": 1, "diversion_rate": 1.0}}, "Logged, with the updated global metrics (abridged)"),
+    400: ex(ERR, "Unknown category, or neither category nor a known scan_id given")})
 def log_disposal(body: LogIn, db=Depends(dbm.get_db), user: User = Depends(current_user)):
     scan = _get_scan(db, body.scan_id) if body.scan_id else None
     category = body.category or (scan and (scan.resolved_category or scan.category))
@@ -187,11 +233,12 @@ def log_disposal(body: LogIn, db=Depends(dbm.get_db), user: User = Depends(curre
 
 
 class FeedbackIn(BaseModel):
-    scan_id: str
-    correct_category: str
+    scan_id: str = Field(examples=["3f1c0d8e-5a52-4c3e-9a57-0d6c1f6f2b11"])
+    correct_category: str = Field(examples=["ORGANIC"], description="ORGANIC | RECYCLABLE | NON_RECYCLABLE")
 
 
-@app.post("/feedback")
+@app.post("/feedback", tags=["Feedback"], summary="Correct a wrong classification", responses={
+    200: ex({"ok": True, "feedback_count": 7}), 400: ex(ERR, "Bad category"), 404: ex(ERR, "Unknown scan or its image was pruned")})
 def feedback(body: FeedbackIn, db=Depends(dbm.get_db), user: User = Depends(current_user)):
     cat = body.correct_category.strip().upper().replace("-", "_").replace(" ", "_")
     if cat not in config.CLASSES: raise HTTPException(400, f"correct_category must be one of {config.CLASSES}")
@@ -212,7 +259,9 @@ def feedback(body: FeedbackIn, db=Depends(dbm.get_db), user: User = Depends(curr
     return {"ok": True, "feedback_count": metrics._feedback_count(db)}
 
 
-@app.get("/explain/{scan_id}")
+@app.get("/explain/{scan_id}", tags=["Scan"], summary="Grad-CAM heatmap: what the model looked at", response_class=Response, responses={
+    200: {"description": "PNG (448x448): the photo with a heatmap (red = regions that most raised the predicted class score)", "content": {"image/png": {}}},
+    404: ex(ERR, "Unknown scan or image pruned"), 503: ex(ERR, "Explanations unavailable (see /health explain_enabled)")})
 def explain_scan(scan_id: str, db=Depends(dbm.get_db)):
     if gradcam is None or not gradcam.enabled:
         raise HTTPException(503, "Explanations are unavailable (dummy model or Grad-CAM could not load).")
@@ -226,7 +275,11 @@ def explain_scan(scan_id: str, db=Depends(dbm.get_db)):
         raise HTTPException(500, "Could not build the heatmap for this image.")
 
 
-@app.get("/rules")
+@app.get("/rules", tags=["Rules"], summary="Look up a disposal rule, or list them all", responses={
+    200: ex({"found": True, "match": "item", "city": "Mumbai", "item": "Batteries (cells)", "category": "NON_RECYCLABLE", "bin": "special care",
+             "prep_steps": ["Don't mix with other waste", "Hand to a battery/e-waste collection point"], "do": [], "dont": ["Don't burn"],
+             "source": "...", "bin_source": "...", "needs_verification": True, "verification_notes": "..."},
+            "With ?item=: a lookup. Without it: {city, framework, count, rules: [...]}. Unknown item: {found: false, message}")})
 def get_rules(item: str | None = None, city: str = "Mumbai"):
     """With ?item=... : look one item/category up. Without it: list every rule (full objects)."""
     if item is None:
@@ -234,28 +287,38 @@ def get_rules(item: str | None = None, city: str = "Mumbai"):
     return rules.get_disposal_rules(item, city)
 
 
-@app.get("/metrics")
-def get_metrics(scope: str = "global", db=Depends(dbm.get_db), user: User = Depends(current_user)):
+@app.get("/metrics", tags=["Impact"], summary="Diversion metrics", responses={200: ex({
+    "totals": {"ORGANIC": 4, "RECYCLABLE": 5, "NON_RECYCLABLE": 1}, "total_items": 10, "diversion_rate": 0.9,
+    "counts": {"organic": 4, "recyclable": 5, "non_recyclable": 1}, "total": 10, "co2_saved_kg_estimate": 0.0, "co2_saved_kg": 0.0, "co2_is_estimate": True,
+    "co2_note": "ESTIMATE: placeholder factors", "feedback_count": 2, "special_care_authorised_channel": 1, "plain_non_recyclable": 0,
+    "special_care_caption": "Special-care items ... handled via an authorised channel...", "recent": []})})
+def get_metrics(scope: str = Query("global", description="`global` (everyone) or `me` (this X-Device-Id only)"), db=Depends(dbm.get_db), user: User = Depends(current_user)):
     if scope not in ("global", "me"): raise HTTPException(400, "scope must be 'global' or 'me'")
     return metrics.get_metrics(db, user_id=user.id if scope == "me" else None)
 
 
-@app.get("/history")
+@app.get("/history", tags=["Impact"], summary="My recent scans and disposals", responses={200: ex({
+    "scans": [{"scan_id": "3f1c...", "category": "RECYCLABLE", "confidence": 0.93, "needs_clarification": False, "item_name": None, "resolved_category": None, "created_at": "2026-12-13T09:00:00+00:00"}],
+    "disposals": [{"id": "a1...", "scan_id": None, "category": "ORGANIC", "item_name": "banana peel", "rule_id": "fruit_veg_peels", "bin": "wet", "special_care": False, "created_at": "2026-12-13T09:01:00+00:00"}]})})
 def history(limit: int = 20, db=Depends(dbm.get_db), user: User = Depends(current_user)):
     return metrics.history(db, user, max(1, min(limit, 100)))
 
 
-@app.get("/me")
+@app.get("/me", tags=["Impact"], summary="My rank and streak", responses={200: ex(
+    {"device_id": "7c2e5f1a-...", "items_logged": 7, "streak_days": 2, "rank": "OPERATIVE"}, "rank: ROOKIE (<5 items), OPERATIVE (<20), GUARDIAN (20+). Streak = consecutive UTC days with a logged disposal.")})
 def me(db=Depends(dbm.get_db), user: User = Depends(current_user)):
     return metrics.me(db, user)
 
 
-@app.get("/stats/global")
+@app.get("/stats/global", tags=["Impact"], summary="Live numbers for the landing page", responses={200: ex(
+    {"total_scans": 120, "total_disposals": 80, "diversion_rate": 0.81, "feedback_count": 6, "counts": {"organic": 30, "recyclable": 35, "non_recyclable": 15}})})
 def stats_global(db=Depends(dbm.get_db)):
     return metrics.global_stats(db)
 
 
-@app.get("/admin/feedback/export")
+@app.get("/admin/feedback/export", tags=["Feedback"], summary="Admin: zip of feedback images for retraining", response_class=FileResponse, responses={
+    200: {"description": "Zip with <CATEGORY>/ folders of images and labels.csv", "content": {"application/zip": {}}},
+    401: ex(ERR, "Missing or wrong X-Admin-Token"), 404: ex(ERR, "ADMIN_TOKEN not configured on the server")})
 def export_feedback(x_admin_token: str | None = Header(default=None), db=Depends(dbm.get_db)):
     """Zip of feedback images in <CATEGORY>/ folders (plus labels.csv), ready for retraining. Needs ADMIN_TOKEN configured."""
     if not config.ADMIN_TOKEN: raise HTTPException(404, "Not found.")

@@ -26,6 +26,7 @@ def main():
     ap.add_argument("--bs", type=int, default=64); ap.add_argument("--lr", type=float, default=1e-3)
     ap.add_argument("--patience", type=int, default=0, help="early stop after N epochs without val macro-F1 improvement (0=off)")
     ap.add_argument("--resume", action="store_true", help="continue from <out>/last.pt")
+    ap.add_argument("--init-from", default="", help="start from the weights of this checkpoint (best.pt) with a FRESH optimizer/schedule, e.g. to unfreeze more blocks at a lower lr")
     ap.add_argument("--freeze", type=int, default=0, help="freeze the first N feature blocks (CPU speed-up; their BN stays in eval mode)")
     ap.add_argument("--epoch-samples", type=int, default=0, help="samples drawn per epoch by the balanced sampler (0 = len(train))")
     ap.add_argument("--subset", type=int, default=0, help="smoke test: per-split sample cap")
@@ -45,6 +46,8 @@ def main():
     dl_tr = DataLoader(ImgDS(tr, a.root, True), a.bs, sampler=sampler, num_workers=a.workers, pin_memory=pin, persistent_workers=a.workers > 0)
     dl_va = DataLoader(ImgDS(va, a.root), a.bs, num_workers=a.workers, pin_memory=pin, persistent_workers=a.workers > 0)
     m = build_model(a.arch).to(dev)
+    if a.init_from:
+        m.load_state_dict(torch.load(a.init_from, map_location=dev)["state"]); print("initialised from", a.init_from)
     frozen = m.features[:a.freeze] if a.freeze else None
     if frozen is not None:
         for p in frozen.parameters(): p.requires_grad = False

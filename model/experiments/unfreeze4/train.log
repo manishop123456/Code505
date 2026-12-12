@@ -1,0 +1,3 @@
+device cpu
+train counts {'ORGANIC': 10412, 'RECYCLABLE': 8490, 'NON_RECYCLABLE': 488}
+initialised from model/exported/best.pt
