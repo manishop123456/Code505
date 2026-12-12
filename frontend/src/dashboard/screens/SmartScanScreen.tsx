@@ -910,15 +910,18 @@ export const SmartScanScreen: React.FC<SmartScanScreenProps> = ({
                     {activeScan.explanation}
                   </p>
                 </div>
+                {activeScan.disposal_guidance && (
                 <div>
                   <p className="text-xs text-zinc-400">Disposal Instructions</p>
                   <p className="text-sm text-white leading-relaxed mt-1">
                     {activeScan.disposal_guidance}
                   </p>
                 </div>
+                )}
               </div>
 
               {/* Disposal Checklist with explicit UNVERIFIED tags */}
+              {activeScan.prep_steps.length > 0 && (
               <div className="space-y-2.5 pb-5 border-b border-white/10">
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-xs font-medium text-zinc-300">
@@ -981,8 +984,10 @@ export const SmartScanScreen: React.FC<SmartScanScreenProps> = ({
                 </div>
               </div>
 
+              )}
+
               {/* Reuse suggestion (Gemini only, otherwise hidden) */}
-              {activeScan.reuse_tip && (
+              {activeScan.reuse_tip && health?.gemini_enabled === true && (
                 <div className="rounded-xl border border-[#6FBF73]/25 bg-[#6FBF73]/[0.06] p-4 space-y-1.5">
                   <div className="flex items-center gap-2 text-xs font-medium text-[#6FBF73]">
                     <Lightbulb className="w-3.5 h-3.5 shrink-0" />
@@ -993,6 +998,7 @@ export const SmartScanScreen: React.FC<SmartScanScreenProps> = ({
               )}
 
               {/* Do and Don't Guidance */}
+              {(dosList.length > 0 || dontsList.length > 0) && (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pb-5 border-b border-white/10 text-xs">
                 <div className="rounded-xl border border-white/10 bg-black/35 p-3.5 space-y-2">
                   <p className="text-[#6FBF73] font-medium">Do</p>
@@ -1013,6 +1019,8 @@ export const SmartScanScreen: React.FC<SmartScanScreenProps> = ({
                   ))}
                 </div>
               </div>
+
+              )}
 
               {/* Prominent CONFIRM & LOG Action + Success Animation */}
               <div className="space-y-3">

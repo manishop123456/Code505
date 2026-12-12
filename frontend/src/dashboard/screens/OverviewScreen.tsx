@@ -182,7 +182,7 @@ export const OverviewScreen: React.FC<OverviewScreenProps> = ({
               Sort one item. Push midnight back.
             </h1>
             <p className="text-sm text-zinc-400 max-w-xl leading-relaxed">
-              Photograph an item or test 5 built-in samples. ReChakra classifies
+              Photograph an item or try a sample photo. ReChakra classifies
               it, checks Mumbai disposal guidance, and asks up to 2 quick
               questions whenever a material is uncertain.
             </p>
@@ -357,7 +357,7 @@ export const OverviewScreen: React.FC<OverviewScreenProps> = ({
           {lastThreeScans.length === 0 ? (
             <div className="py-10 text-center space-y-3 border border-dashed border-white/15 rounded-xl">
               <p className="text-sm text-zinc-400">
-                No items scanned yet. Try one of the 5 built-in samples or snap a photo.
+                No items scanned yet. Try a sample photo or snap one.
               </p>
               <button
                 type="button"
