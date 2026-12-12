@@ -76,9 +76,12 @@ Confusion matrix (rows = true, columns = predicted): see [docs/confusion_matrix.
 | RECYCLABLE | 119 | 916 | 77 |
 | NON_RECYCLABLE | 2 | 12 | 90 |
 
+**With the clarification thresholds** (the deployed behaviour; a NON_RECYCLABLE threshold of 0.85 tuned on the validation split only, plus the global 0.6 confidence floor), 93.4% of test images are classified automatically and 6.6% are sent to the clarification dialogue.
+On the auto-classified items NON_RECYCLABLE precision is 0.792 (recall 0.870) and macro-F1 is 0.902. These figures exclude the clarified items, so they are not directly comparable to the table above; see [docs/eval.md](docs/eval.md).
+
 What the numbers say (and don't):
 - The weakest result is NON_RECYCLABLE **precision (0.539)**: 77 RECYCLABLE test items were predicted NON_RECYCLABLE. Recall on that class is 0.865, but it has only 104 test images (488 train), so its figures are noisy.
-- Validation macro-F1 of the chosen checkpoint (epoch 10) was 0.943 (`model/exported/train_history.json`), noticeably higher than the 0.831 test macro-F1. We did not investigate why. One untested possibility is that the provided TEST images differ in distribution from TRAIN; we have not verified that.
+- Validation macro-F1 of the chosen checkpoint (epoch 10) was 0.943 (`model/exported/train_history.json`), noticeably higher than the 0.831 test macro-F1. We did not investigate why. Likely cause (**untested**): the provided TRAIN and TEST folders differ in distribution, while validation is a random slice of TRAIN.
 - NON_RECYCLABLE images come from a different source (Kaggle `garbage_classification/trash`) than ORGANIC/RECYCLABLE, so the classifier may partly learn dataset style; own-photo evaluation (`model/eval_own_photos.py`) is meant to check this but **has not been run: `docs/own_photos/` is empty**.
 - Fine-grained (item-level) metrics are not reported because the dataset has no fine-grained labels.
 
@@ -94,6 +97,17 @@ minority NON_RECYCLABLE class, best checkpoint chosen by validation macro-F1, To
 Diversion rate = (recyclable + organic) / total logged items. CO2 saved = counts x average item mass x per-kg factor from
 `backend/config/emission_factors.json`. **The factors there are unverified placeholders and the UI labels the figure "(estimate)".**
 Replace them with cited values before presenting CO2 as anything but an illustration.
+
+## Features
+- **Image classifier** (3 categories) with honest uncertainty: low-confidence scans, and NON_RECYCLABLE predictions below a validation-tuned threshold, go to clarification instead of a guess.
+- **Clarification dialogue** in `/chat`: at most 2 tap-to-answer questions, then a resolved bin and rule. Rule-based, so it works without an LLM key.
+- **Rules-only assistant** for Mumbai (SWM Rules 2026 four streams); answers only from `backend/rules/mumbai_rules.json` and flags unverified rules.
+- **Diversion metrics** with special-care items tagged separately; CO2 is always an estimate.
+- **Feedback loop**: `POST /feedback` stores the corrected label and image locally (`data/feedback/`, git-ignored). It is **not** used for retraining automatically.
+- **Explainability**: `GET /explain/{scan_id}` returns a Grad-CAM heatmap of what the model looked at.
+- **Optional Gemini extras** (item name, a reuse suggestion, Hindi/Marathi replies). Unit-tested with fakes only; not yet run against the live API. Everything else works with no key.
+
+Full endpoint reference: [docs/api.md](docs/api.md). Notes for the frontend: [docs/frontend_handoff.md](docs/frontend_handoff.md).
 
 ## Rules knowledge base - caveats
 `backend/rules/mumbai_rules.json` lists, per item, the bin, prep steps and do/don't tips, with `source` and `needs_verification`.
