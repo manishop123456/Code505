@@ -338,7 +338,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                 onClick={onReturnToLanding}
                 className="hover:text-white transition-colors cursor-pointer"
               >
-                Doomsday Protocol
+                ReChakra AI
               </button>
               <span aria-hidden="true">/</span>
               <button
@@ -346,7 +346,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                 onClick={() => onNavigate('overview')}
                 className="hover:text-white transition-colors cursor-pointer"
               >
-                ReChakra AI
+                Doomsday Protocol
               </button>
               <span aria-hidden="true">/</span>
               <span className="text-white font-medium">{activeMeta.label}</span>
