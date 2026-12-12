@@ -151,8 +151,7 @@ npm run dev:lan
 ## Repo layout
 `model/` training, evaluation, notebook · `backend/` FastAPI, agent, rules, metrics · `frontend/` Next.js (TypeScript, Tailwind) · `docs/` eval results, demo script · `config/` class mapping · `data/splits/` split CSVs
 
-## Demo
-See [docs/demo_script.md](docs/demo_script.md).
 
 ## Team
 Team Doctor Doom (TEAM11)
+
