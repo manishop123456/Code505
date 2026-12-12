@@ -1,0 +1,34 @@
+# Branch notes: `data-model-track` vs `main`
+
+Branched from `main` at `31459bf`. **Nothing under `frontend/` was touched** (0 files), so this branch should merge without conflicts with a frontend branch.
+Possible conflict: `README.md` (edited here: dataset section only) and `.gitignore` (added `*.zip`).
+
+## What is on this branch
+| Area | Change |
+|---|---|
+| `data/splits/` | Real 3-class split CSVs + `report.json` (train 19,390 / val 3,440 / test 2,617; seed 42; dedup'd; 0 leakage verified). |
+| `model/train.py` | AMP + pinned memory on CUDA; per-class val recall logged each epoch (checkpoint still chosen by val macro-F1). |
+| `model/package_data.py` | Builds `code505_data.zip` (only the images the CSVs reference) for Drive upload. The zip is git-ignored. |
+| `model/train_colab.ipynb` | Zero-edit notebook: clones this branch, unpacks the Drive zip, verifies CSV paths, trains, evaluates on TEST, bundles `artifacts.zip`. |
+| `docs/colab_instructions.md` | Click-by-click Colab guide. |
+| `backend/tests/test_offline_agent.py` | 21 new tests for the offline provider, tools and chat fallback (suite: 27 passing). |
+| `backend/app/rules.py`, `agent.py` | Bug fix: the offline agent crashed (KeyError) on "how do I dispose of this?" after a confident scan, because generic rules weren't found by display name. Lookup now accepts exact rule id / display name; agent handles a miss. |
+| `docs/rules_review.md` | Review of the rules JSON against public sources. **Flags only; no rule changed.** |
+| `README.md` | Real split counts; dataset sources; licences marked "not confirmed" with the Kaggle URLs. |
+
+## Not on this branch / still pending
+- **No trained weights and no real metrics.** `docs/eval.md` and the README "Model results" section are still placeholders until the Colab run is done. The backend still uses the dummy classifier until `model/exported/model.torchscript.pt` exists.
+- `code505_data.zip` (225 MB) exists locally at the repo root but is not committed.
+- Dataset licences are unconfirmed (see README).
+
+## Merge notes
+1. After Colab: commit `artifacts.zip` contents (weights, `classes.json`, `train_history.json`, `docs/eval.md`, `docs/confusion_matrix.png`), then fill the README results from `docs/eval.md`.
+2. Merge into `main` only after that, or merge now and add artifacts later; the app works either way (dummy model badge shows until weights exist).
+3. Notebook clones branch `data-model-track`; if this branch is merged and deleted, change that one string in cell 1 of the notebook to `main`.
+
+## Things the frontend branch / teammate should know (NOT done here)
+- `/predict` and `/chat` contracts are unchanged, so no frontend change is needed to use real weights.
+- Once `/health` shows `is_dummy_model: false`, set `NEXT_PUBLIC_HIDE_DEMO_BADGE=true` for the real demo.
+- The UI and agent say "SWM Rules 2016". Public sources say these were superseded by SWM Rules 2026 (in force 1 April 2026). See `docs/rules_review.md` section 1 and decide on wording.
+- The assistant's system prompt (`backend/app/agent.py`) also cites 2016; left unchanged pending that decision.
+- E-waste/batteries are mapped to NON_RECYCLABLE (so they count as "not diverted" in the diversion rate). See `docs/rules_review.md` section 3.
