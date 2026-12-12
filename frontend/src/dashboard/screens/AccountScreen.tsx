@@ -257,6 +257,21 @@ export const AccountScreen: React.FC<AccountScreenProps> = ({
 
             <label className="flex items-center justify-between gap-4 text-sm cursor-pointer">
               <div>
+                <p className="text-white font-medium">Presenter mode</p>
+                <p className="text-xs text-zinc-400">
+                  Larger text and no dev badges. Every honesty label stays.
+                </p>
+              </div>
+              <input
+                type="checkbox"
+                checked={preferences.presenterMode}
+                onChange={(e) => onUpdatePreferences({ presenterMode: e.target.checked })}
+                className="w-4 h-4 accent-[#6FBF73]"
+              />
+            </label>
+
+            <label className="flex items-center justify-between gap-4 text-sm cursor-pointer">
+              <div>
                 <p className="text-white font-medium">Show Confidence Bars</p>
                 <p className="text-xs text-zinc-400">
                   Display top-three probability bars on Smart Scan results

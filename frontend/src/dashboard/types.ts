@@ -211,4 +211,5 @@ export interface DashboardPreferences {
   language: SupportedLanguage;
   compactDensity: boolean;
   showConfidenceBars: boolean;
+  presenterMode: boolean;
 }

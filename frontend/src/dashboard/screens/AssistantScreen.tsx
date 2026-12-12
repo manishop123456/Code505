@@ -129,6 +129,15 @@ export const AssistantScreen: React.FC<AssistantScreenProps> = ({
   })();
 
   useEffect(() => {
+    if (!collectionModalOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setCollectionModalOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [collectionModalOpen]);
+
+  useEffect(() => {
     return () => {
       recognitionRef.current?.stop();
     };

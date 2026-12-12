@@ -104,3 +104,7 @@ html.lenis, html.lenis body { height: auto; }
 @media (prefers-reduced-motion: reduce) {
   .lp-glitch, .lp-glitch-flash { animation: none; }
 }
+
+/* first-visit tour highlight + visible keyboard focus */
+.rc-tour-hl { outline: 2px solid #6FBF73; outline-offset: 2px; border-radius: 12px; }
+:focus-visible { outline: 2px solid #6FBF73; outline-offset: 2px; }

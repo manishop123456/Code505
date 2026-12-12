@@ -1,10 +1,11 @@
 import React, { useMemo, useState } from 'react';
-import { Download, Printer, ShieldAlert, User, Users } from 'lucide-react';
+import { Download, Image as ImageIcon, Printer, ShieldAlert, User, Users } from 'lucide-react';
 import { motion } from 'motion/react';
 import { GlobalStatisticsResponse } from '../../api/types';
 import { AnimatedNumber } from '../../components/AnimatedNumber';
 import { DoomsdayClock } from '../components/DoomsdayClock';
 import { CATEGORY_THEME } from '../components/categoryStyles';
+import { downloadImpactCard } from '../utils/impactCard';
 import { HistoryItem, UserStationProfile, WasteStreamCategory } from '../types';
 
 interface ReportsScreenProps {
@@ -289,6 +290,22 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
           >
             <Download className="w-4 h-4" />
             Export CSV
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              downloadImpactCard({
+                diversionRate: profile?.diversion_rate ?? 0,
+                itemsLogged: profile?.items_logged ?? 0,
+                rank: profile?.rank ?? 'ROOKIE',
+                streakDays: profile?.streak_days ?? 0,
+                co2Kg: profile?.co2_saved_estimate_kg ?? 0,
+              })
+            }
+            className="px-4 py-2.5 rounded-xl border border-white/15 bg-white/[0.04] text-white text-xs sm:text-sm font-medium hover:bg-white/10 transition-colors inline-flex items-center gap-2 cursor-pointer"
+          >
+            <ImageIcon className="w-4 h-4" />
+            Download my impact
           </button>
           <button
             type="button"

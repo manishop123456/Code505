@@ -209,6 +209,23 @@ export const SmartScanScreen: React.FC<SmartScanScreenProps> = ({
     setErrorMessage('The camera is not ready yet. Try again in a moment.');
   };
 
+  // Space (handled in DashboardApp) opens the file chooser; Esc closes camera / feedback.
+  useEffect(() => {
+    const onScan = () => fileInputRef.current?.click();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (cameraOpen) stopCamera();
+      setFeedbackOpen(false);
+    };
+    window.addEventListener('rc:scan', onScan);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('rc:scan', onScan);
+      window.removeEventListener('keydown', onKey);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cameraOpen]);
+
   const handleIncomingFile = async (file: File, expectedLabel: string | null = null) => {
     setErrorMessage(null);
     setCheckedSteps({});

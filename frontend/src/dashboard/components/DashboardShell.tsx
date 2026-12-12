@@ -20,7 +20,8 @@ import {
   X,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
-import { DashboardSection, UserStationProfile } from '../types';
+import { BackendHealth, DashboardSection, UserStationProfile } from '../types';
+import { TourCard } from './TourCard';
 
 export interface NavItemConfig {
   id: DashboardSection;
@@ -52,6 +53,8 @@ interface DashboardShellProps {
   activeSection: DashboardSection;
   profile: UserStationProfile | null;
   offline?: boolean;
+  health?: BackendHealth | null;
+  presenterMode?: boolean;
   onNavigate: (section: DashboardSection) => void;
   onReturnToLanding: () => void;
   children: React.ReactNode;
@@ -61,6 +64,8 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
   activeSection,
   profile,
   offline = false,
+  health = null,
+  presenterMode = false,
   onNavigate,
   onReturnToLanding,
   children,
@@ -68,6 +73,15 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
   const [desktopNavOpen, setDesktopNavOpen] = useState(true);
   const [mobileBottomBarOpen, setMobileBottomBarOpen] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileMenuOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [mobileMenuOpen]);
 
   const rawRank = profile?.rank ?? 'ROOKIE';
   const rankLabel =
@@ -166,6 +180,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                 <button
                   key={item.id}
                   type="button"
+                  data-tour={item.id}
                   onClick={() => onNavigate(item.id)}
                   className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-all whitespace-nowrap cursor-pointer ${
                     isActive
@@ -194,6 +209,16 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
               <ArrowLeft className="w-3.5 h-3.5" />
               Return to Home
             </button>
+            {health?.is_dummy_model && (
+              <p className="font-mono text-[10px] tracking-widest text-[#E5322D]" role="status">
+                [WARNING: DUMMY MODEL]
+              </p>
+            )}
+            {health && !(presenterMode && !health.is_dummy_model) && (
+              <p className="font-mono text-[10px] tracking-wider text-zinc-500 break-all">
+                [DEV] {health.model_version} · {health.llm_provider ?? 'offline'}
+              </p>
+            )}
             <div className="space-y-0.5 text-[11px] tracking-wider text-zinc-400">
               <p className="text-white font-medium">Team Doctor Doom (TEAM11)</p>
               <p className="text-zinc-500">Code505 · Doomsday Protocol</p>
@@ -382,6 +407,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
               </div>
             )}
             {children}
+            {activeSection === 'overview' && !offline && <TourCard />}
             </motion.div>
           </AnimatePresence>
         </main>

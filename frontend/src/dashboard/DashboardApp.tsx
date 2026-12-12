@@ -50,6 +50,7 @@ function loadPreferences(): DashboardPreferences {
           parsed.language === 'hi' || parsed.language === 'mr' ? parsed.language : 'en',
         compactDensity: Boolean(parsed.compactDensity),
         showConfidenceBars: parsed.showConfidenceBars !== false,
+        presenterMode: Boolean(parsed.presenterMode),
       };
     }
   } catch {
@@ -59,6 +60,7 @@ function loadPreferences(): DashboardPreferences {
     language: 'en',
     compactDensity: false,
     showConfidenceBars: true,
+    presenterMode: false,
   };
 }
 
@@ -116,6 +118,29 @@ export const DashboardApp: React.FC<DashboardAppProps> = ({
     const allFailed = [me, hist, globalData].every((r) => r.status === 'rejected');
     setOffline(allFailed);
   }, []);
+
+  // Presenter mode: larger text everywhere (rem-based).
+  useEffect(() => {
+    document.documentElement.style.fontSize = preferences.presenterMode ? '118%' : '';
+    return () => {
+      document.documentElement.style.fontSize = '';
+    };
+  }, [preferences.presenterMode]);
+
+  // Space = scan (desktop). Ignored while typing or when a control has focus.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== ' ' || e.repeat) return;
+      if (!window.matchMedia('(pointer: fine)').matches) return;
+      const t = e.target as HTMLElement | null;
+      if (t && t.closest('input,textarea,select,button,a,[role="button"],[contenteditable="true"]')) return;
+      e.preventDefault();
+      if (section !== 'scan') onNavigateSection('scan');
+      window.setTimeout(() => window.dispatchEvent(new Event('rc:scan')), section === 'scan' ? 0 : 120);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [section, onNavigateSection]);
 
   useEffect(() => {
     let mounted = true;
@@ -227,6 +252,8 @@ export const DashboardApp: React.FC<DashboardAppProps> = ({
   return (
     <DashboardShell
       offline={offline}
+      health={health}
+      presenterMode={preferences.presenterMode}
       activeSection={section}
       profile={profile}
       onNavigate={onNavigateSection}

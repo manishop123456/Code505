@@ -192,6 +192,15 @@ export default function LandingPage({ onEnterApp }: Props) {
     }
   }, []);
 
+  useEffect(() => {
+    if (!pick) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setPick(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [pick]);
+
   const noItems = stats !== null && stats.total_scans === 0 && stats.confirmed_disposals === 0;
   const diversion = stats && stats.confirmed_disposals > 0 ? stats.diversion_rate : 0;
   const decode = (t: string) => (
