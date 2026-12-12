@@ -1,6 +1,6 @@
 # Review of `backend/rules/mumbai_rules.json` against public sources
 
-Reviewed 2026-12-12. **No rule in the JSON was changed**; these are flags for the team to decide on.
+Reviewed 2026-12-12. This section was the original review; **the team's decisions were applied afterwards** (see "Resolution" at the end).
 Evidence strength: web-search summaries and news reports, plus official PIB releases. We did **not** read the primary Gazette PDFs or the BMC bye-law text,
 so everything below still needs a human check against the official documents before we claim it as official.
 
@@ -45,3 +45,9 @@ But e-waste and batteries are routed to **authorised recyclers** under the 2022 
 - SCC Online on E-Waste Rules 2022: <https://www.scconline.com/blog/post/2022/11/03/government-notifies-e-waste-management-rules-2022/>
 - LKS on E-Waste Rules 2022: <https://www.lkslaw.com/insights/articles/e-waste-management-rules-2022-an-analysis>
 - Free Press Journal BMC coverage: <https://www.freepressjournal.in/mumbai/mumbai-bmc-makes-4-way-waste-segregation-mandatory-for-bulk-waste-generators-amid-growing-garbage-crisis>
+
+## Resolution (applied after team decision)
+- `framework`, `bin_source` and `source` fields in `mumbai_rules.json` now cite SWM Rules 2026 and mention the superseded 2016 rules. Bin values are wet / dry / sanitary / special care
+  (the 5 former `hazardous` / `e-waste` rules are now `special care`). `sanitary_diaper` was rewritten for the separate sanitary stream and remains `needs_verification`.
+  No new prep steps were invented; the 2026 text is still only known from secondary sources.
+- Agent system prompt and README updated the same way. Section 3: classifier and diversion formula untouched; special-care NON_RECYCLABLE items are additionally tagged in `/metrics`.

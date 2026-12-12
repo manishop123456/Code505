@@ -1,7 +1,7 @@
 {
   "city": "Mumbai",
   "jurisdiction": "Brihanmumbai Municipal Corporation (BMC), India",
-  "framework": "Solid Waste Management Rules, 2016 (MoEFCC, Govt of India) - source-segregation into wet / dry / domestic hazardous waste",
+  "framework": "Solid Waste Management Rules, 2026 (MoEFCC, in force 1 April 2026; superseded the 2016 rules) - four-stream source segregation: wet / dry / sanitary / special care. The hackathon brief cites the 2016 rules (wet / dry / domestic hazardous). See docs/rules_review.md for sources.",
   "disclaimer": "Prototype knowledge base. Items with needs_verification=true are NOT confirmed official BMC rules; the agent must say so.",
   "rules": [
     {
@@ -26,8 +26,8 @@
       "dont": [
         "Don't put plastic bags or wrappers in with wet waste"
       ],
-      "source": "Solid Waste Management Rules, 2016 (MoEFCC, Govt of India) - source-segregation into wet / dry / domestic hazardous waste",
-      "bin_source": "Solid Waste Management Rules, 2016 (MoEFCC, Govt of India) - source-segregation into wet / dry / domestic hazardous waste",
+      "source": "SWM Rules 2026 wet-waste stream (also the wet stream under the superseded 2016 rules)",
+      "bin_source": "SWM Rules 2026 (in force 1 April 2026) four-stream segregation: wet / dry / sanitary / special care; 2016 rules (wet / dry / domestic hazardous) superseded. Secondary-source summary; official text not read in full.",
       "needs_verification": false,
       "verification_notes": "Bin assignment follows the SWM Rules 2016 wet-waste stream. Mumbai bin colour not stated here (needs verification)."
     },
@@ -54,7 +54,7 @@
         "Don't mix with wet waste - food contamination makes recyclables unusable"
       ],
       "source": "General best practice for dry-waste handling; NOT quoted from an official BMC document",
-      "bin_source": "Solid Waste Management Rules, 2016 (MoEFCC, Govt of India) - source-segregation into wet / dry / domestic hazardous waste",
+      "bin_source": "SWM Rules 2026 (in force 1 April 2026) four-stream segregation: wet / dry / sanitary / special care; 2016 rules (wet / dry / domestic hazardous) superseded. Secondary-source summary; official text not read in full.",
       "needs_verification": true,
       "verification_notes": "Prep steps are general practice; confirm against current BMC guidance before presenting as official."
     },
@@ -83,7 +83,7 @@
         "Don't put it in the wet-waste bin"
       ],
       "source": "General best practice for dry-waste handling; NOT quoted from an official BMC document",
-      "bin_source": "Solid Waste Management Rules, 2016 (MoEFCC, Govt of India) - source-segregation into wet / dry / domestic hazardous waste",
+      "bin_source": "SWM Rules 2026 (in force 1 April 2026) four-stream segregation: wet / dry / sanitary / special care; 2016 rules (wet / dry / domestic hazardous) superseded. Secondary-source summary; official text not read in full.",
       "needs_verification": true,
       "verification_notes": "SWM Rules 2016 group all non-biodegradable dry waste together; whether Mumbai wants a separate reject bin is NOT confirmed here."
     },
@@ -115,8 +115,8 @@
       "dont": [
         "Don't include packaging"
       ],
-      "source": "Solid Waste Management Rules, 2016 (MoEFCC, Govt of India) - source-segregation into wet / dry / domestic hazardous waste",
-      "bin_source": "Solid Waste Management Rules, 2016 (MoEFCC, Govt of India) - source-segregation into wet / dry / domestic hazardous waste",
+      "source": "SWM Rules 2026 wet-waste stream (also the wet stream under the superseded 2016 rules)",
+      "bin_source": "SWM Rules 2026 (in force 1 April 2026) four-stream segregation: wet / dry / sanitary / special care; 2016 rules (wet / dry / domestic hazardous) superseded. Secondary-source summary; official text not read in full.",
       "needs_verification": false,
       "verification_notes": "Prep steps are general practice; confirm against current BMC guidance before presenting as official."
     },
@@ -142,8 +142,8 @@
       "dont": [
         "Don't wrap in plastic bags"
       ],
-      "source": "Solid Waste Management Rules, 2016 (MoEFCC, Govt of India) - source-segregation into wet / dry / domestic hazardous waste",
-      "bin_source": "Solid Waste Management Rules, 2016 (MoEFCC, Govt of India) - source-segregation into wet / dry / domestic hazardous waste",
+      "source": "SWM Rules 2026 wet-waste stream (also the wet stream under the superseded 2016 rules)",
+      "bin_source": "SWM Rules 2026 (in force 1 April 2026) four-stream segregation: wet / dry / sanitary / special care; 2016 rules (wet / dry / domestic hazardous) superseded. Secondary-source summary; official text not read in full.",
       "needs_verification": false,
       "verification_notes": "Prep steps are general practice; confirm against current BMC guidance before presenting as official."
     },
@@ -166,7 +166,7 @@
         "Many tea bags contain plastic - check before composting"
       ],
       "source": "General best practice for dry-waste handling; NOT quoted from an official BMC document",
-      "bin_source": "Solid Waste Management Rules, 2016 (MoEFCC, Govt of India) - source-segregation into wet / dry / domestic hazardous waste",
+      "bin_source": "SWM Rules 2026 (in force 1 April 2026) four-stream segregation: wet / dry / sanitary / special care; 2016 rules (wet / dry / domestic hazardous) superseded. Secondary-source summary; official text not read in full.",
       "needs_verification": true,
       "verification_notes": "Tea-bag plastic content varies by brand; not confirmed."
     },
@@ -191,8 +191,8 @@
       "dont": [
         "Don't burn leaves"
       ],
-      "source": "Solid Waste Management Rules, 2016 (MoEFCC, Govt of India) - source-segregation into wet / dry / domestic hazardous waste",
-      "bin_source": "Solid Waste Management Rules, 2016 (MoEFCC, Govt of India) - source-segregation into wet / dry / domestic hazardous waste",
+      "source": "SWM Rules 2026 wet-waste stream (also the wet stream under the superseded 2016 rules)",
+      "bin_source": "SWM Rules 2026 (in force 1 April 2026) four-stream segregation: wet / dry / sanitary / special care; 2016 rules (wet / dry / domestic hazardous) superseded. Secondary-source summary; official text not read in full.",
       "needs_verification": false,
       "verification_notes": "Society-level arrangements for large garden waste/puja flowers may differ; unverified."
     },
@@ -216,7 +216,7 @@
         "Bones don't compost well at home"
       ],
       "source": "General best practice for dry-waste handling; NOT quoted from an official BMC document",
-      "bin_source": "Solid Waste Management Rules, 2016 (MoEFCC, Govt of India) - source-segregation into wet / dry / domestic hazardous waste",
+      "bin_source": "SWM Rules 2026 (in force 1 April 2026) four-stream segregation: wet / dry / sanitary / special care; 2016 rules (wet / dry / domestic hazardous) superseded. Secondary-source summary; official text not read in full.",
       "needs_verification": true,
       "verification_notes": "Handling of bones/meat waste varies; confirm with BMC."
     },
@@ -246,7 +246,7 @@
         "Don't mix with food waste"
       ],
       "source": "General best practice for dry-waste handling; NOT quoted from an official BMC document",
-      "bin_source": "Solid Waste Management Rules, 2016 (MoEFCC, Govt of India) - source-segregation into wet / dry / domestic hazardous waste",
+      "bin_source": "SWM Rules 2026 (in force 1 April 2026) four-stream segregation: wet / dry / sanitary / special care; 2016 rules (wet / dry / domestic hazardous) superseded. Secondary-source summary; official text not read in full.",
       "needs_verification": true,
       "verification_notes": "Prep steps are general practice; confirm against current BMC guidance before presenting as official."
     },
@@ -270,7 +270,7 @@
         "Don't use it to wrap wet food waste"
       ],
       "source": "General best practice for dry-waste handling; NOT quoted from an official BMC document",
-      "bin_source": "Solid Waste Management Rules, 2016 (MoEFCC, Govt of India) - source-segregation into wet / dry / domestic hazardous waste",
+      "bin_source": "SWM Rules 2026 (in force 1 April 2026) four-stream segregation: wet / dry / sanitary / special care; 2016 rules (wet / dry / domestic hazardous) superseded. Secondary-source summary; official text not read in full.",
       "needs_verification": true,
       "verification_notes": "Prep steps are general practice; confirm against current BMC guidance before presenting as official."
     },
@@ -298,7 +298,7 @@
         "Don't leave outside in rain"
       ],
       "source": "General best practice for dry-waste handling; NOT quoted from an official BMC document",
-      "bin_source": "Solid Waste Management Rules, 2016 (MoEFCC, Govt of India) - source-segregation into wet / dry / domestic hazardous waste",
+      "bin_source": "SWM Rules 2026 (in force 1 April 2026) four-stream segregation: wet / dry / sanitary / special care; 2016 rules (wet / dry / domestic hazardous) superseded. Secondary-source summary; official text not read in full.",
       "needs_verification": true,
       "verification_notes": "Prep steps are general practice; confirm against current BMC guidance before presenting as official."
     },
@@ -330,7 +330,7 @@
         "Don't mix with wet waste"
       ],
       "source": "General best practice for dry-waste handling; NOT quoted from an official BMC document",
-      "bin_source": "Solid Waste Management Rules, 2016 (MoEFCC, Govt of India) - source-segregation into wet / dry / domestic hazardous waste",
+      "bin_source": "SWM Rules 2026 (in force 1 April 2026) four-stream segregation: wet / dry / sanitary / special care; 2016 rules (wet / dry / domestic hazardous) superseded. Secondary-source summary; official text not read in full.",
       "needs_verification": true,
       "verification_notes": "Prep steps are general practice; confirm against current BMC guidance before presenting as official."
     },
@@ -360,7 +360,7 @@
         "Don't recycle if heavily greasy and unwashable"
       ],
       "source": "General best practice for dry-waste handling; NOT quoted from an official BMC document",
-      "bin_source": "Solid Waste Management Rules, 2016 (MoEFCC, Govt of India) - source-segregation into wet / dry / domestic hazardous waste",
+      "bin_source": "SWM Rules 2026 (in force 1 April 2026) four-stream segregation: wet / dry / sanitary / special care; 2016 rules (wet / dry / domestic hazardous) superseded. Secondary-source summary; official text not read in full.",
       "needs_verification": true,
       "verification_notes": "Which plastic resin codes Mumbai recyclers accept is NOT confirmed."
     },
@@ -389,7 +389,7 @@
         "Don't put in wet waste"
       ],
       "source": "Plastic Waste Management Rules, 2016 (MoEFCC) - for context; classification as non-recyclable here is a model-category simplification",
-      "bin_source": "Solid Waste Management Rules, 2016 (MoEFCC, Govt of India) - source-segregation into wet / dry / domestic hazardous waste",
+      "bin_source": "SWM Rules 2026 (in force 1 April 2026) four-stream segregation: wet / dry / sanitary / special care; 2016 rules (wet / dry / domestic hazardous) superseded. Secondary-source summary; official text not read in full.",
       "needs_verification": true,
       "verification_notes": "Thin film is often not accepted by recyclers; clean film may be collected by some. Category simplification - needs verification."
     },
@@ -419,7 +419,7 @@
         "Don't put in wet waste"
       ],
       "source": "General best practice for dry-waste handling; NOT quoted from an official BMC document",
-      "bin_source": "Solid Waste Management Rules, 2016 (MoEFCC, Govt of India) - source-segregation into wet / dry / domestic hazardous waste",
+      "bin_source": "SWM Rules 2026 (in force 1 April 2026) four-stream segregation: wet / dry / sanitary / special care; 2016 rules (wet / dry / domestic hazardous) superseded. Secondary-source summary; official text not read in full.",
       "needs_verification": true,
       "verification_notes": "Some EPR programmes collect multilayer plastic; availability in Mumbai not confirmed."
     },
@@ -448,7 +448,7 @@
         "Don't mix broken glass loose in bags without wrapping"
       ],
       "source": "General best practice for dry-waste handling; NOT quoted from an official BMC document",
-      "bin_source": "Solid Waste Management Rules, 2016 (MoEFCC, Govt of India) - source-segregation into wet / dry / domestic hazardous waste",
+      "bin_source": "SWM Rules 2026 (in force 1 April 2026) four-stream segregation: wet / dry / sanitary / special care; 2016 rules (wet / dry / domestic hazardous) superseded. Secondary-source summary; official text not read in full.",
       "needs_verification": true,
       "verification_notes": "Prep steps are general practice; confirm against current BMC guidance before presenting as official."
     },
@@ -476,7 +476,7 @@
         "Don't handle with bare hands"
       ],
       "source": "General best practice for dry-waste handling; NOT quoted from an official BMC document",
-      "bin_source": "Solid Waste Management Rules, 2016 (MoEFCC, Govt of India) - source-segregation into wet / dry / domestic hazardous waste",
+      "bin_source": "SWM Rules 2026 (in force 1 April 2026) four-stream segregation: wet / dry / sanitary / special care; 2016 rules (wet / dry / domestic hazardous) superseded. Secondary-source summary; official text not read in full.",
       "needs_verification": true,
       "verification_notes": "Safe-disposal wording is general safety practice, not an official BMC instruction."
     },
@@ -508,7 +508,7 @@
         "Don't include aerosol cans (see hazardous)"
       ],
       "source": "General best practice for dry-waste handling; NOT quoted from an official BMC document",
-      "bin_source": "Solid Waste Management Rules, 2016 (MoEFCC, Govt of India) - source-segregation into wet / dry / domestic hazardous waste",
+      "bin_source": "SWM Rules 2026 (in force 1 April 2026) four-stream segregation: wet / dry / sanitary / special care; 2016 rules (wet / dry / domestic hazardous) superseded. Secondary-source summary; official text not read in full.",
       "needs_verification": true,
       "verification_notes": "Prep steps are general practice; confirm against current BMC guidance before presenting as official."
     },
@@ -535,7 +535,7 @@
         "Don't put in wet waste"
       ],
       "source": "General best practice for dry-waste handling; NOT quoted from an official BMC document",
-      "bin_source": "Solid Waste Management Rules, 2016 (MoEFCC, Govt of India) - source-segregation into wet / dry / domestic hazardous waste",
+      "bin_source": "SWM Rules 2026 (in force 1 April 2026) four-stream segregation: wet / dry / sanitary / special care; 2016 rules (wet / dry / domestic hazardous) superseded. Secondary-source summary; official text not read in full.",
       "needs_verification": true,
       "verification_notes": "Multi-material cartons: local acceptance in Mumbai NOT confirmed; category is a simplification."
     },
@@ -561,7 +561,7 @@
         "Don't burn"
       ],
       "source": "General best practice for dry-waste handling; NOT quoted from an official BMC document",
-      "bin_source": "Solid Waste Management Rules, 2016 (MoEFCC, Govt of India) - source-segregation into wet / dry / domestic hazardous waste",
+      "bin_source": "SWM Rules 2026 (in force 1 April 2026) four-stream segregation: wet / dry / sanitary / special care; 2016 rules (wet / dry / domestic hazardous) superseded. Secondary-source summary; official text not read in full.",
       "needs_verification": true,
       "verification_notes": "Single-use thermocol restrictions in Maharashtra not verified here."
     },
@@ -586,7 +586,7 @@
         "Don't flush wet wipes"
       ],
       "source": "General best practice for dry-waste handling; NOT quoted from an official BMC document",
-      "bin_source": "Solid Waste Management Rules, 2016 (MoEFCC, Govt of India) - source-segregation into wet / dry / domestic hazardous waste",
+      "bin_source": "SWM Rules 2026 (in force 1 April 2026) four-stream segregation: wet / dry / sanitary / special care; 2016 rules (wet / dry / domestic hazardous) superseded. Secondary-source summary; official text not read in full.",
       "needs_verification": true,
       "verification_notes": "Food-soiled tissue handling (wet vs dry) not confirmed."
     },
@@ -606,20 +606,19 @@
       ],
       "prep_steps": [
         "Wrap securely in newspaper or a pouch",
-        "Mark it as sanitary waste",
-        "Keep separate from other dry waste"
+        "Keep it in the sanitary-waste stream, separate from wet and dry waste"
       ],
       "do": [
         "Dispose daily"
       ],
       "dont": [
         "Don't flush",
-        "Don't mix loose with dry waste"
+        "Don't mix loose with wet or dry waste"
       ],
-      "source": "Solid Waste Management Rules, 2016 - generators must wrap sanitary waste securely in pouches/wrappers and hand it over separately",
-      "bin_source": "Solid Waste Management Rules, 2016 (MoEFCC, Govt of India) - source-segregation into wet / dry / domestic hazardous waste",
+      "source": "SWM Rules 2026 (in force 1 April 2026) - separate sanitary-waste stream (wet / dry / sanitary / special care). Under the superseded 2016 rules sanitary waste was wrapped and placed with dry waste.",
+      "bin_source": "SWM Rules 2026 (in force 1 April 2026) four-stream segregation: wet / dry / sanitary / special care; 2016 rules (wet / dry / domestic hazardous) superseded. Secondary-source summary; official text not read in full.",
       "needs_verification": true,
-      "verification_notes": "Marking/colour conventions for Mumbai are not confirmed."
+      "verification_notes": "Based on secondary-source summaries of the 2026 four-stream scheme; official 2026 text not read in full. Mumbai sanitary bin colour/marking and collection details are NOT confirmed."
     },
     {
       "id": "ceramic_crockery",
@@ -645,7 +644,7 @@
         "Don't put in glass recycling"
       ],
       "source": "General best practice for dry-waste handling; NOT quoted from an official BMC document",
-      "bin_source": "Solid Waste Management Rules, 2016 (MoEFCC, Govt of India) - source-segregation into wet / dry / domestic hazardous waste",
+      "bin_source": "SWM Rules 2026 (in force 1 April 2026) four-stream segregation: wet / dry / sanitary / special care; 2016 rules (wet / dry / domestic hazardous) superseded. Secondary-source summary; official text not read in full.",
       "needs_verification": true,
       "verification_notes": "Prep steps are general practice; confirm against current BMC guidance before presenting as official."
     },
@@ -668,7 +667,7 @@
         "Don't litter"
       ],
       "source": "General best practice for dry-waste handling; NOT quoted from an official BMC document",
-      "bin_source": "Solid Waste Management Rules, 2016 (MoEFCC, Govt of India) - source-segregation into wet / dry / domestic hazardous waste",
+      "bin_source": "SWM Rules 2026 (in force 1 April 2026) four-stream segregation: wet / dry / sanitary / special care; 2016 rules (wet / dry / domestic hazardous) superseded. Secondary-source summary; official text not read in full.",
       "needs_verification": true,
       "verification_notes": "Prep steps are general practice; confirm against current BMC guidance before presenting as official."
     },
@@ -676,7 +675,7 @@
       "id": "battery",
       "item": "Batteries (cells)",
       "category": "NON_RECYCLABLE",
-      "bin": "hazardous",
+      "bin": "special care",
       "aliases": [
         "battery",
         "batteries",
@@ -696,16 +695,16 @@
         "Don't burn",
         "Don't put in wet or dry bins"
       ],
-      "source": "Battery Waste Management Rules, 2022 (MoEFCC); SWM Rules 2016 (domestic hazardous waste)",
-      "bin_source": "Solid Waste Management Rules, 2016 (MoEFCC, Govt of India) - source-segregation into wet / dry / domestic hazardous waste",
+      "source": "Battery Waste Management Rules, 2022 (MoEFCC); SWM Rules 2026 special care stream (2016 term: domestic hazardous waste)",
+      "bin_source": "SWM Rules 2026 (in force 1 April 2026) four-stream segregation: wet / dry / sanitary / special care; 2016 rules (wet / dry / domestic hazardous) superseded. Secondary-source summary; official text not read in full.",
       "needs_verification": true,
-      "verification_notes": "Local Mumbai collection points/drives are NOT listed here - verify before telling users where to go."
+      "verification_notes": "Local Mumbai collection points/drives are NOT listed here - verify before telling users where to go. Stream name 'special care' per reported 2026 scheme; official wording not confirmed."
     },
     {
       "id": "cfl_tube",
       "item": "CFL / tube light / bulbs",
       "category": "NON_RECYCLABLE",
-      "bin": "hazardous",
+      "bin": "special care",
       "aliases": [
         "cfl",
         "tube light",
@@ -724,16 +723,16 @@
       "dont": [
         "Don't put in regular bins"
       ],
-      "source": "Solid Waste Management Rules, 2016 (MoEFCC, Govt of India) - source-segregation into wet / dry / domestic hazardous waste",
-      "bin_source": "Solid Waste Management Rules, 2016 (MoEFCC, Govt of India) - source-segregation into wet / dry / domestic hazardous waste",
+      "source": "SWM Rules 2026 (in force 1 April 2026; replaced SWM Rules 2016, which used 'domestic hazardous') - special care stream; secondary-source summary",
+      "bin_source": "SWM Rules 2026 (in force 1 April 2026) four-stream segregation: wet / dry / sanitary / special care; 2016 rules (wet / dry / domestic hazardous) superseded. Secondary-source summary; official text not read in full.",
       "needs_verification": true,
-      "verification_notes": "CFL/tube lights contain mercury; collection arrangements in Mumbai not confirmed."
+      "verification_notes": "CFL/tube lights contain mercury; collection arrangements in Mumbai not confirmed. Stream name 'special care' per reported 2026 scheme; official wording not confirmed."
     },
     {
       "id": "medicine",
       "item": "Expired medicines",
       "category": "NON_RECYCLABLE",
-      "bin": "hazardous",
+      "bin": "special care",
       "aliases": [
         "medicine",
         "tablets",
@@ -752,16 +751,16 @@
         "Don't flush",
         "Don't throw loose in dry/wet bins"
       ],
-      "source": "Solid Waste Management Rules, 2016 (MoEFCC, Govt of India) - source-segregation into wet / dry / domestic hazardous waste",
-      "bin_source": "Solid Waste Management Rules, 2016 (MoEFCC, Govt of India) - source-segregation into wet / dry / domestic hazardous waste",
+      "source": "SWM Rules 2026 (in force 1 April 2026; replaced SWM Rules 2016, which used 'domestic hazardous') - special care stream; secondary-source summary",
+      "bin_source": "SWM Rules 2026 (in force 1 April 2026) four-stream segregation: wet / dry / sanitary / special care; 2016 rules (wet / dry / domestic hazardous) superseded. Secondary-source summary; official text not read in full.",
       "needs_verification": true,
-      "verification_notes": "Whether Mumbai pharmacies take back medicines is NOT confirmed."
+      "verification_notes": "Whether Mumbai pharmacies take back medicines is NOT confirmed. Stream name 'special care' per reported 2026 scheme; official wording not confirmed."
     },
     {
       "id": "paint_chemicals",
       "item": "Paint / solvents / chemicals",
       "category": "NON_RECYCLABLE",
-      "bin": "hazardous",
+      "bin": "special care",
       "aliases": [
         "paint",
         "thinner",
@@ -780,16 +779,16 @@
         "Don't pour down the drain",
         "Don't mix with other waste"
       ],
-      "source": "Solid Waste Management Rules, 2016 (MoEFCC, Govt of India) - source-segregation into wet / dry / domestic hazardous waste",
-      "bin_source": "Solid Waste Management Rules, 2016 (MoEFCC, Govt of India) - source-segregation into wet / dry / domestic hazardous waste",
+      "source": "SWM Rules 2026 (in force 1 April 2026; replaced SWM Rules 2016, which used 'domestic hazardous') - special care stream; secondary-source summary",
+      "bin_source": "SWM Rules 2026 (in force 1 April 2026) four-stream segregation: wet / dry / sanitary / special care; 2016 rules (wet / dry / domestic hazardous) superseded. Secondary-source summary; official text not read in full.",
       "needs_verification": true,
-      "verification_notes": "Prep steps are general practice; confirm against current BMC guidance before presenting as official."
+      "verification_notes": "Prep steps are general practice; confirm against current BMC guidance before presenting as official. Stream name 'special care' per reported 2026 scheme; official wording not confirmed."
     },
     {
       "id": "ewaste",
       "item": "E-waste (phones, chargers, cables, small electronics)",
       "category": "NON_RECYCLABLE",
-      "bin": "e-waste",
+      "bin": "special care",
       "aliases": [
         "e-waste",
         "ewaste",
@@ -816,9 +815,10 @@
         "Don't sell to unauthorised scrap dealers for dismantling"
       ],
       "source": "E-Waste (Management) Rules, 2022 (MoEFCC)",
-      "bin_source": "Solid Waste Management Rules, 2016 (MoEFCC, Govt of India) - source-segregation into wet / dry / domestic hazardous waste",
+      "bin_source": "SWM Rules 2026 (in force 1 April 2026) four-stream segregation: wet / dry / sanitary / special care; 2016 rules (wet / dry / domestic hazardous) superseded. Secondary-source summary; official text not read in full.",
       "needs_verification": true,
-      "verification_notes": "Specific authorised collection centres in Mumbai are NOT listed - verify before naming any."
+      "verification_notes": "Specific authorised collection centres in Mumbai are NOT listed - verify before naming any. Stream name 'special care' per reported 2026 scheme; official wording not confirmed."
     }
-  ]
+  ],
+  "stream_note": "Bins use the 2026 four-stream scheme: wet, dry, sanitary, special care. 'special care' replaces the 2016 'domestic hazardous' stream (and covers e-waste/batteries/medicines here)."
 }

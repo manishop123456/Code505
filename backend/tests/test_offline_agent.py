@@ -31,8 +31,8 @@ def test_get_provider_with_key_is_gemini(monkeypatch):
 @pytest.mark.parametrize("msg,bin_", [
     ("how do I dispose a glass bottle?", "dry"),
     ("where does a banana peel go", "wet"),
-    ("what about old batteries", "hazardous"),
-    ("my old phone charger", "e-waste"),
+    ("what about old batteries", "special care"),
+    ("my old phone charger", "special care"),
     ("sanitary pad disposal", "sanitary"),
 ])
 def test_item_lookup_returns_expected_bin(msg, bin_):
@@ -67,7 +67,7 @@ def test_confident_scan_uses_category_rule_for_this():
 
 def test_specific_item_beats_scan_category():
     reply, _ = run("is this a battery?", scan=SCAN_OK)
-    assert "hazardous" in reply
+    assert "special care" in reply
 
 
 def test_metrics_question_calls_get_metrics():
@@ -113,3 +113,22 @@ def test_chat_falls_back_when_primary_provider_raises(monkeypatch):
 
 def test_chat_validates_input():
     assert client.post("/chat", json={}).status_code == 422
+
+
+def test_special_care_tagged_separately_but_diversion_unchanged():
+    before = metrics.get_metrics()
+    assert metrics.log_disposal("Batteries (cells)", "NON_RECYCLABLE")["special_care"] is True
+    assert metrics.log_disposal("chips packet", "NON_RECYCLABLE")["special_care"] is False
+    assert metrics.log_disposal("Batteries (cells)", "RECYCLABLE")["special_care"] is False  # only NON_RECYCLABLE is tagged
+    m = metrics.get_metrics()
+    assert m["special_care_authorised_channel"] == before["special_care_authorised_channel"] + 1
+    assert m["plain_non_recyclable"] == m["totals"]["NON_RECYCLABLE"] - m["special_care_authorised_channel"]
+    assert m["totals"]["NON_RECYCLABLE"] == before["totals"]["NON_RECYCLABLE"] + 2
+    assert "authorised channel" in m["special_care_caption"]
+
+
+def test_typed_chat_disposal_of_ewaste_is_tagged():
+    n = metrics.get_metrics()["special_care_authorised_channel"]
+    reply, used = run("I threw my old phone charger at the e-waste point")
+    assert "log_disposal" in used
+    assert metrics.get_metrics()["special_care_authorised_channel"] == n + 1

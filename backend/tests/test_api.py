@@ -27,7 +27,7 @@ def test_bad_image():
 
 def test_rules_found_and_unknown():
     assert rules.get_disposal_rules("plastic bottle")["bin"] == "dry"
-    assert rules.get_disposal_rules("old batteries")["bin"] == "hazardous"
+    assert rules.get_disposal_rules("old batteries")["bin"] == "special care"
     u = rules.get_disposal_rules("quantum toaster")
     assert u["found"] is False
     assert rules.get_disposal_rules("plastic bottle", "Delhi")["found"] is False

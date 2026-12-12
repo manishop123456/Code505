@@ -3,14 +3,14 @@ The agent may answer disposal questions ONLY from get_disposal_rules output."""
 import json
 from . import config, metrics, rules
 
-SYSTEM = """You are a waste-sorting assistant for Mumbai, India (BMC / Solid Waste Management Rules 2016).
+SYSTEM = """You are a waste-sorting assistant for Mumbai, India (BMC / Solid Waste Management Rules 2026, in force 1 April 2026, which superseded the 2016 rules; four streams: wet, dry, sanitary, special care).
 STRICT RULES:
 - For ANY disposal question you MUST call get_disposal_rules and answer ONLY from what it returns.
 - If it returns found=false, say you don't have a rule for that item and suggest checking with BMC. Never guess or invent rules, bins, colours, collection points or phone numbers.
 - If a rule has needs_verification=true, say plainly that this detail is not yet verified as an official BMC rule.
 - If the last scan has needs_clarification=true or low confidence, ask the user what the item is before advising.
 - When the user says they disposed of / threw away something, call log_disposal. Use get_metrics for questions about stats.
-- Be brief and practical. Mention the bin (wet/dry/hazardous/e-waste/sanitary) and prep steps."""
+- Be brief and practical. Mention the bin/stream (wet / dry / sanitary / special care) and prep steps."""
 
 TOOL_SPECS = [
     {"name": "classify_image", "description": "Get the classifier result for an uploaded scan.",
@@ -81,7 +81,8 @@ class OfflineProvider:
         if any(w in m for w in ("how much", "diversion", "co2", "impact", "stats", "metrics", "how many")):
             r = tools.get_metrics(); used.append("get_metrics")
             return (f"So far: {r['total_items']} items logged. Organic {r['totals']['ORGANIC']}, recyclable {r['totals']['RECYCLABLE']}, "
-                    f"non-recyclable {r['totals']['NON_RECYCLABLE']}. Diversion rate {r['diversion_rate']*100:.0f}%. "
+                    f"non-recyclable {r['totals']['NON_RECYCLABLE']}"
+                    f"{' (of which ' + str(r['special_care_authorised_channel']) + ' special-care items handled via an authorised channel)' if r['special_care_authorised_channel'] else ''}. Diversion rate {r['diversion_rate']*100:.0f}%. "
                     f"Estimated CO2 saved ~{r['co2_saved_kg_estimate']} kg (estimate, unverified factors)."), used
         rule, _ = rules.find_rule(message)
         if rule is None and scan and not scan["needs_clarification"] and any(w in m for w in ("this", "it", "that", "scanned", "dispose", "bin")):

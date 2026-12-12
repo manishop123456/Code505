@@ -29,6 +29,7 @@ Possible conflict: `README.md` (edited here: dataset section only) and `.gitigno
 ## Things the frontend branch / teammate should know (NOT done here)
 - `/predict` and `/chat` contracts are unchanged, so no frontend change is needed to use real weights.
 - Once `/health` shows `is_dummy_model: false`, set `NEXT_PUBLIC_HIDE_DEMO_BADGE=true` for the real demo.
-- The UI and agent say "SWM Rules 2016". Public sources say these were superseded by SWM Rules 2026 (in force 1 April 2026). See `docs/rules_review.md` section 1 and decide on wording.
-- The assistant's system prompt (`backend/app/agent.py`) also cites 2016; left unchanged pending that decision.
-- E-waste/batteries are mapped to NON_RECYCLABLE (so they count as "not diverted" in the diversion rate). See `docs/rules_review.md` section 3.
+- **Frontend TODO (not done here, `frontend/` untouched):** `components/AppShell.tsx` line ~52 still says "Mumbai · SWM Rules 2016"; change to "SWM Rules 2026" (or "2026, superseding 2016").
+- **Frontend TODO:** the rules API now returns `bin` values `wet` / `dry` / `sanitary` / `special care` (previously `hazardous` / `e-waste` for special items). Any UI checklist label, colour map or switch keyed on the old values needs updating.
+- **Frontend TODO (optional):** `/metrics` has new additive fields `special_care_authorised_channel`, `plain_non_recyclable`, `special_care_caption`. Show the caption under the Impact non-recyclable count if wanted. Existing fields are unchanged.
+- Rules and agent prompt now use the SWM 2026 four-stream scheme (decision applied; see `docs/rules_review.md` Resolution). `/metrics` tags special-care NON_RECYCLABLE items separately; diversion formula untouched.

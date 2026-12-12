@@ -5,6 +5,10 @@
 ## Problem
 Contamination in municipal waste lowers recycling efficiency. Mumbai households must segregate waste at source under the
 Solid Waste Management Rules, 2016 (wet / dry / domestic hazardous), but people often don't know where an item goes.
+
+> **Note on the rules:** the 2016 rules were superseded by the **Solid Waste Management Rules, 2026 (in force 1 April 2026)**, which mandate four-stream
+> segregation: **wet, dry, sanitary and special care**. The brief cites 2016, so we mention it, but our knowledge base and bin labels use the 2026 four-stream scheme.
+> Sources (secondary summaries and PIB press release; official Gazette text not read in full) are listed in [docs/rules_review.md](docs/rules_review.md).
 We built a prototype that (1) classifies a photo of an item as ORGANIC, RECYCLABLE or NON_RECYCLABLE, (2) tells the user how to
 dispose of it using a Mumbai rules knowledge base, answering follow-up questions through an agent that is restricted to that
 knowledge base, and (3) tracks diversion metrics.
@@ -70,8 +74,12 @@ Replace them with cited values before presenting CO2 as anything but an illustra
 
 ## Rules knowledge base - caveats
 `backend/rules/mumbai_rules.json` lists, per item, the bin, prep steps and do/don't tips, with `source` and `needs_verification`.
-Bin assignments follow SWM Rules 2016; most prep steps are general practice rather than quoted BMC text, so most rules are flagged
-`needs_verification` and shown as "unverified" in the UI. We have not listed bin colours, collection points or phone numbers because we could not verify them.
+Bins use the 2026 four streams (wet / dry / sanitary / special care; "special care" replaces the 2016 "domestic hazardous" stream and holds e-waste, batteries, medicines, CFLs and paint here). Most prep steps are general practice rather than quoted BMC text, so most rules are flagged
+`needs_verification` and shown as "unverified" in the UI. The stream names come from secondary sources, so the 2026 wording itself is also unconfirmed.
+
+**Special-care items in the metrics.** The classifier and the diversion-rate formula `(recyclable + organic) / total` are unchanged, and special-care items still count as NON_RECYCLABLE.
+When a NON_RECYCLABLE item is logged and its rule is in the special-care stream (e.g. an e-waste or battery disposal typed in chat), `/metrics` also reports it under
+`special_care_authorised_channel` (and `plain_non_recyclable` for the rest), with a caption that these are handled via an authorised channel rather than plain landfill-bound trash. We have not listed bin colours, collection points or phone numbers because we could not verify them.
 
 ## How to run
 Requirements: Python 3.11+ and Node 20+. CPU is enough for inference.

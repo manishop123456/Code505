@@ -16,14 +16,14 @@ Do not choose images only because they work: keep a note of any that fail. Fill 
 | 2 | RECYCLABLE (e.g. plastic bottle or cardboard) | _TODO_ | RECYCLABLE, confident | |
 | 3 | NON_RECYCLABLE (e.g. chips packet) | _TODO_ | NON_RECYCLABLE | |
 | 4 | Ambiguous item (e.g. a greasy pizza box or a mixed-material item) | _TODO_ | low confidence -> "Not sure yet" | |
-| 5 | Out-of-scope hazardous item (e.g. a battery) | _TODO_ | model may be wrong; the assistant answers from the rules (hazardous bin) | |
+| 5 | Out-of-scope hazardous item (e.g. a battery) | _TODO_ | model may be wrong; the assistant answers from the rules (special-care stream) | |
 
 ## Talk track
-1. **Problem (20s).** Contaminated waste cannot be recycled; Mumbai requires wet/dry/hazardous segregation but people are unsure.
+1. **Problem (20s).** Contaminated waste cannot be recycled; Mumbai requires source segregation (wet/dry/sanitary/special care under the SWM Rules 2026, which replaced the 2016 rules) but people are unsure.
 2. **Scan 1-3.** Photograph each. Point out the category colour, the confidence, the disposal checklist, and the "unverified" tag on rules we haven't confirmed.
    Tap "Confirm & log" on each.
 3. **Ambiguous (image 4).** The app refuses to guess below 60% confidence and hands over to the assistant. Tell it what the item is and show it answers from the rules.
-4. **Honesty beat (image 5).** Ask "Is this battery recyclable?". The model only knows 3 categories, but the assistant looks up the hazardous-waste rule. Then ask
+4. **Honesty beat (image 5).** Ask "Is this battery recyclable?". The model only knows 3 categories, but the assistant looks up the special-care rule. Then ask
    about something not in the knowledge base (e.g. "how do I dispose of a quantum toaster?") and show it says it has no rule instead of guessing.
 5. **Impact.** Open Impact: diversion rate, per-category counts, and CO2 saved with its "(estimate)" label. State that the emission factors are placeholders.
 6. **Limits (say it before they ask).** Classifier reports metrics from the held-out test set only (see README / `docs/eval.md`); the model predicts 3 categories, not exact item types;
