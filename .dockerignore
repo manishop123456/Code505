@@ -1,0 +1,14 @@
+.git
+DATASET
+EXTERNAL
+data
+frontend
+**/node_modules
+**/.venv
+**/__pycache__
+backend/data
+backend/.env
+*.zip
+model/exported/*.pt
+!model/exported/model.torchscript.pt
+docs

@@ -1,0 +1,27 @@
+# `docker compose up --build` -> API on http://localhost:8000 (real model, Postgres). NOT tested by the author (no Docker on the dev machine).
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: code505
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-code505-dev}
+      POSTGRES_DB: code505
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U code505 -d code505"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+  api:
+    build: {context: ., dockerfile: backend/Dockerfile}
+    depends_on: {db: {condition: service_healthy}}
+    environment:
+      DATABASE_URL: postgresql://code505:${POSTGRES_PASSWORD:-code505-dev}@db:5432/code505
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      CORS_ORIGINS: ${CORS_ORIGINS:-}
+      ADMIN_TOKEN: ${ADMIN_TOKEN:-}
+    ports: ["8000:8000"]
+    volumes:
+      - apidata:/app/backend/data        # stored scan images
+      - feedback:/app/data/feedback      # feedback images (retraining set)
+volumes: {pgdata: {}, apidata: {}, feedback: {}}

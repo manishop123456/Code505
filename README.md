@@ -17,16 +17,19 @@ knowledge base, and (3) tracks diversion metrics.
 ```mermaid
 flowchart LR
   U[Phone / laptop browser] --> F[Next.js frontend<br/>Scan · Assistant · Impact]
-  F -->|POST /predict| B[FastAPI backend]
-  F -->|POST /chat| B
-  F -->|POST /log · GET /metrics| B
-  B --> C[Classifier<br/>TorchScript MobileNetV3]
-  B --> A[Agent<br/>Gemini tool calling · offline fallback]
+  F -->|X-Device-Id header| B[FastAPI backend<br/>rate limits · upload checks · JSON logs]
+  F -->|POST /predict · /chat · /log · /feedback<br/>GET /metrics · /me · /history · /explain| B
+  B --> C[Classifier<br/>TorchScript MobileNetV3 + Grad-CAM]
+  B --> A[Agent + clarification dialogue<br/>Gemini tool calling · offline fallback]
   A -->|get_disposal_rules| R[(mumbai_rules.json<br/>source + needs_verification)]
   A -->|classify_image| C
-  A -->|log_disposal · get_metrics| M[(SQLite metrics<br/>+ emission_factors.json)]
-  B --> M
+  A -->|log_disposal · get_metrics| D
+  B <--> D[(Database<br/>SQLite locally · Postgres in the cloud<br/>users · scans · disposals · chats · feedback)]
+  B --> I[(Image store<br/>EXIF-stripped JPEGs)]
+  D --- E[emission_factors.json<br/>placeholder factors]
 ```
+- **Persistence:** SQLAlchemy 2.0 models with Alembic migrations (`backend/migrations/`). `DATABASE_URL` defaults to a local SQLite file and works with Postgres by changing the URL. Users are anonymous (`X-Device-Id`), with no login or personal data.
+- Run it locally, with Docker, or on a free host: [docs/deploy.md](docs/deploy.md) (the Docker and hosting paths are untested).
 - The agent may only answer disposal questions from `backend/rules/mumbai_rules.json`. If there is no rule it says so.
 - Below the confidence threshold (default 0.6, `CONFIDENCE_THRESHOLD`) the API returns `needs_clarification: true`
   and the UI asks the user what the item is instead of showing a possibly wrong category.
