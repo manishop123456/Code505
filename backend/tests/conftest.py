@@ -9,6 +9,7 @@ os.environ["FEEDBACK_DIR"] = os.path.join(_tmp, "feedback")
 os.environ["RATE_PREDICT"] = "100000/minute"
 os.environ["RATE_CHAT"] = "100000/minute"
 os.environ["ADMIN_TOKEN"] = "test-admin-token"
+os.environ["CORS_ORIGINS"] = ""   # tests must not depend on the developer's backend/.env (empty = unset)
 import pytest
 
 

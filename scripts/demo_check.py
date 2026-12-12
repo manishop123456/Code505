@@ -95,8 +95,8 @@ def main():
 
     img = (Path(a.image).read_bytes(), Path(a.image).name, "image/jpeg") if a.image else None
 
-    def predict(content, name="demo.png", ctype="image/png"):
-        return c.json("POST", "/predict", files=(name, content, ctype))
+    def predict(content, name="demo.png", ctype="image/png", timeout=60):
+        return c.json("POST", "/predict", files=(name, content, ctype), timeout=timeout)
 
     @check("POST /predict returns a category, top3 and a scan_id")
     def _():
@@ -116,7 +116,11 @@ def main():
 
     @check("POST /chat refuses to invent a rule for an unknown item")
     def _():
-        s, r, _ = c.json("POST", "/chat", body={"message": "how do I dispose of a quantum toaster?"}); assert s == 200 and "guess" in r["reply"].lower(), f"reply: {r['reply'][:120]}"
+        s, r, _ = c.json("POST", "/chat", body={"message": "how do I dispose of a quantum toaster?"}); assert s == 200, f"status {s}"
+        t = r["reply"].lower()   # wording differs between the offline provider and Gemini, so look for a refusal, not one exact phrase
+        refuses = any(k in t for k in ("won't guess", "will not guess", "don't have", "do not have", "no rule", "not have a")) and any(k in t for k in ("bmc", "check", "municipal"))
+        assert refuses, f"did not clearly refuse; reply: {r['reply'][:140]}"
+        assert not any(k in t for k in ("put it in the wet", "put it in the dry", "**wet**", "**dry**")), "invented a bin for an unknown item"
 
     @check("POST /chat clarification dialogue runs to a resolved answer")
     def _():
@@ -188,7 +192,11 @@ def main():
     @check("Gemini extras (info only)")
     def _():
         if not S["health"]["gemini_enabled"]: return ("SKIP", "no GEMINI_API_KEY: offline assistant in use (this is fine)")
-        return f"item_name={S['scan'].get('item_name')!r} reuse_idea={'yes' if S['scan'].get('reuse_idea') else 'none'}"
+        f = ROOT / "DATASET/TEST/O/O_12568.jpg"   # a real photo (the generated test image is not a recognisable item)
+        if not f.exists(): return ("SKIP", "gemini is on but no local sample photo (DATASET/ missing) to test naming on")
+        s, p, _ = predict(f.read_bytes(), f.name, "image/jpeg", timeout=90); assert s == 200, f"status {s}"
+        assert p.get("item_name"), "Gemini is enabled but returned no item_name (quota, bad key or model name? the app still works via the offline path)"
+        return f"item_name={p['item_name']!r} reuse_idea={'yes' if p.get('reuse_idea') else 'none'} category={p['category']}"
 
     cleanup(a, device, c)
     npass = sum(1 for r in RES if r[0] == "PASS"); nfail = sum(1 for r in RES if r[0] == "FAIL"); nskip = sum(1 for r in RES if r[0] == "SKIP")

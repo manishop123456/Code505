@@ -205,6 +205,25 @@ def test_cors_defaults_to_star_when_unset():
     assert client.get("/health", headers={"Origin": "http://x.test"}).headers["access-control-allow-origin"] == "*"
 
 
+def test_cors_with_configured_origins_allows_only_those():
+    from fastapi import FastAPI
+    from app.main import add_cors
+    a = FastAPI(); add_cors(a, ["http://localhost:3000", "http://192.168.0.110:3000"])
+    a.get("/x")(lambda: {"ok": 1}); c = TestClient(a)
+    assert c.get("/x", headers={"Origin": "http://192.168.0.110:3000"}).headers["access-control-allow-origin"] == "http://192.168.0.110:3000"
+    assert "access-control-allow-origin" not in c.get("/x", headers={"Origin": "http://evil.example"}).headers
+    assert "*" not in c.get("/x", headers={"Origin": "http://localhost:3000"}).headers["access-control-allow-origin"]
+
+
+def test_dev_env_file_does_not_allow_wildcard_cors():
+    """The shipped demo config (backend/.env, if present) must not contain a wildcard origin."""
+    env = config.BACKEND / ".env"
+    if env.exists():
+        import re
+        m = re.search(r"^CORS_ORIGINS=(.*)$", env.read_text(encoding="utf-8"), re.M)
+        assert m and "*" not in m[1] and m[1].strip(), "backend/.env must set explicit CORS_ORIGINS for the demo"
+
+
 def test_normalize_db_url():
     n = config.normalize_db_url
     assert n("postgres://u:p@h/db") == "postgresql+psycopg://u:p@h/db" and n("postgresql://u:p@h/db") == "postgresql+psycopg://u:p@h/db"

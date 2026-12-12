@@ -43,3 +43,22 @@ Confusion matrix, auto-classified only (rows=true, cols=predicted):
 ![cm](confusion_matrix.png)
 
 Note: dataset has no fine-grained classes, so metrics are reported at the 3-category level only.
+
+## Experiment: unfreezing 4 more blocks (NOT adopted)
+Idea: continue from the served weights, unfreeze feature blocks 4-7 (the last 4 of the 8 frozen ones), lower learning rate (peak 2e-4 instead of 1e-3), early stopping on validation macro-F1 (patience 2).
+It ran 3 of 4 planned epochs on CPU (early stop) and its best checkpoint was epoch 1. Logs, history and its own evaluation are in `docs/experiments/unfreeze4/`.
+For this candidate the NON_RECYCLABLE threshold was re-tuned on the validation split only (0.75, same rule as for the served model), then the candidate was evaluated on the test split **once**.
+
+| | Served model (kept) | Candidate (unfreeze 4) |
+|---|---|---|
+| Best validation macro-F1 | 0.9433 (epoch 10) | 0.9401 (epoch 1) |
+| **Test macro-F1** | **0.831** | 0.821 |
+| Test accuracy | 0.906 | 0.895 |
+| Test NON_RECYCLABLE precision / recall | 0.539 / 0.865 | 0.516 / 0.904 |
+| Test RECYCLABLE recall | 0.824 | 0.800 |
+| With clarification thresholds: macro-F1 (auto-classified) | 0.902 (threshold 0.85, 93.4% auto) | 0.877 (threshold 0.75, 92.7% auto) |
+| With clarification: NON_RECYCLABLE precision / recall | 0.792 / 0.870 | 0.669 / 0.916 |
+
+Decision rule given in advance: replace the served model only if test macro-F1 improves. It did not (0.821 vs 0.831), so **the served model is unchanged**.
+Caveats: this is one run, the differences are small (about 0.01 macro-F1) and the NON_RECYCLABLE test class has only 104 images, so we cannot claim one model is truly better.
+Using the test split to choose between two candidates also makes the reported test numbers of the chosen model very slightly optimistic; we mention it for honesty.

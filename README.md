@@ -10,7 +10,7 @@ the right bin under the **SWM Rules 2026 four streams** (wet, dry, sanitary, spe
 
 ## Run it in 3 commands (Windows)
 ```
-cd backend && py -m venv --system-site-packages .venv && .venv\Scripts\pip install -r requirements.txt   # once (needs CPU torch + torchvision)
+cd backend && py -m venv --system-site-packages .venv && .venv\Scripts\pip install -r requirements.txt && copy .env.example .env   # once (needs CPU torch + torchvision; add GEMINI_API_KEY to .env if you have one)
 powershell -ExecutionPolicy Bypass -File scripts\start_backend.ps1                                        # starts the API, prints the phone URL
 backend\.venv\Scripts\python scripts\demo_check.py                                                      # 5-minute pre-demo check: PASS/FAIL per endpoint
 ```
@@ -75,7 +75,7 @@ flowchart LR
   All 697 trash images decoded and none duplicated another image. NON_RECYCLABLE is about 21x smaller than ORGANIC in training, which is why we use a weighted sampler and stronger augmentation for it.
 
 ## Model results
-Held-out **TEST** split (2,617 images, never used for training or checkpoint selection). Numbers copied from [docs/eval.md](docs/eval.md), produced by `model/evaluate.py`:
+Held-out **TEST** split (2,617 images, never used for training, tuning or checkpoint selection of the served model; the single later test-based comparison of two candidate models is described under "Improvement experiment"). Numbers copied from [docs/eval.md](docs/eval.md), produced by `model/evaluate.py`:
 
 | Class | Precision | Recall | F1 | Support |
 |---|---|---|---|---|
@@ -95,6 +95,8 @@ Confusion matrix (rows = true, columns = predicted): see [docs/confusion_matrix.
 
 **With the clarification thresholds** (the deployed behaviour; a NON_RECYCLABLE threshold of 0.85 tuned on the validation split only, plus the global 0.6 confidence floor), 93.4% of test images are classified automatically and 6.6% are sent to the clarification dialogue.
 On the auto-classified items NON_RECYCLABLE precision is 0.792 (recall 0.870) and macro-F1 is 0.902. These figures exclude the clarified items, so they are not directly comparable to the table above; see [docs/eval.md](docs/eval.md).
+
+**Improvement experiment (not adopted):** unfreezing 4 more blocks at a lower learning rate scored test macro-F1 0.821 vs 0.831 for the served model, so we kept the served model. Both results are in [docs/eval.md](docs/eval.md); logs in `docs/experiments/unfreeze4/`.
 
 What the numbers say (and don't):
 - The weakest result is NON_RECYCLABLE **precision (0.539)**: 77 RECYCLABLE test items were predicted NON_RECYCLABLE. Recall on that class is 0.865, but it has only 104 test images (488 train), so its figures are noisy.
@@ -122,7 +124,7 @@ Replace them with cited values before presenting CO2 as anything but an illustra
 - **Diversion metrics** with special-care items tagged separately; CO2 is always an estimate.
 - **Feedback loop**: `POST /feedback` stores the corrected label and image locally (`data/feedback/`, git-ignored). It is **not** used for retraining automatically.
 - **Explainability**: `GET /explain/{scan_id}` returns a Grad-CAM heatmap of what the model looked at.
-- **Optional Gemini extras** (item name, a reuse suggestion, Hindi/Marathi replies). Unit-tested with fakes only; not yet run against the live API. Everything else works with no key.
+- **Optional Gemini extras** (item name, a reuse suggestion, Hindi/Marathi replies). Smoke-tested live on 2026-12-13 with 4 calls (English, Hindi, Marathi chat, photo naming): see [docs/gemini_check.md](docs/gemini_check.md). Everything else works with no key, and a Gemini outage falls back to the offline assistant.
 
 Full endpoint reference: [docs/api.md](docs/api.md). Notes for the frontend: [docs/frontend_handoff.md](docs/frontend_handoff.md).
 
@@ -173,7 +175,7 @@ npm run dev:lan
 - **No evaluation on our own phone photos yet** (`docs/own_photos/` is empty), so real-world accuracy is unknown. The dataset images are web-scraped and often cleaner than a phone photo.
 - **Rules are a prototype.** Most rules are flagged `needs_verification`; they follow the SWM Rules 2026 as reported by secondary sources, not the official Gazette text, and list no bin colours, collection points or phone numbers.
 - **CO2 numbers are estimates** from placeholder emission factors (not sourced). The diversion rate is a simple (recyclable + organic) / total count of what users log.
-- **Gemini features** (item name, reuse idea, Hindi/Marathi replies) are only unit-tested with fakes; they were never run against the live API. Offline replies are English only.
+- **Gemini features** (item name, reuse idea, Hindi/Marathi replies) were smoke-tested with only 4 live calls ([docs/gemini_check.md](docs/gemini_check.md)); Hindi/Marathi wording was not reviewed by a native speaker. The model name `gemini-2.5-flash` stopped working for new keys, so the default is now `gemini-3.5-flash-lite`. Offline replies are English only.
 - Single-region prototype (Mumbai); anonymous device ids, no accounts; the Docker and free-hosting setups in `docs/deploy.md` are untested.
 
 ## Credits and licences

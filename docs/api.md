@@ -26,7 +26,7 @@ Features that need Gemini or Grad-CAM are **absent / null / flag-false** when un
   "item_name": null, "reuse_idea": null, "rules": { "...rule lookup result, see /rules?item=..." } }
 ```
 - `needs_clarification` is true if confidence < `confidence_threshold`, or the prediction is NON_RECYCLABLE with probability < `nonrec_threshold`. Then `rules` is null; open the clarification dialogue via /chat.
-- `item_name` / `reuse_idea` are strings only when Gemini is enabled and answered (otherwise null; also null if the Gemini call fails). The classifier's `category` is always final: Gemini only names the item and offers one short reduce/reuse **suggestion** (label it as a suggestion in the UI; null for batteries, medicines, chemicals, electronics, sanitary and sharp items). The Gemini call was unit-tested with fakes only; it has **not** been run against the live API (no key in this environment).
+- `item_name` / `reuse_idea` are strings only when Gemini is enabled and answered (otherwise null; also null if the Gemini call fails). The classifier's `category` is always final: Gemini only names the item and offers one short reduce/reuse **suggestion** (label it as a suggestion in the UI; null for batteries, medicines, chemicals, electronics, sanitary and sharp items). Smoke-tested live on 2026-12-13 (see `docs/gemini_check.md`); default model `gemini-3.5-flash-lite` (`GEMINI_MODEL`).
 - 413 if larger than 8 MB, 415 if not a decodable image. The scan is stored in the `scans` table and the image (re-encoded JPEG, EXIF/GPS removed, orientation applied) under `backend/data/images/`; only the newest 2,000 images are kept (older scans keep their row but lose the image, so /explain and /feedback return 404 for them).
 
 ## POST /chat

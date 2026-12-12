@@ -32,3 +32,4 @@ backend/data/
 *.db.bak*
 model/experiments/*/train.log
 model/experiments/*/train_history.json
+model/experiments/

@@ -1,0 +1,8 @@
+device cpu
+train counts {'ORGANIC': 10412, 'RECYCLABLE': 8490, 'NON_RECYCLABLE': 488}
+initialised from model/exported/best.pt
+{'epoch': 1, 'train_loss': 0.23280168837308884, 'val_loss': 0.14700208008289337, 'val_acc': 0.9546511627906977, 'val_macro_f1': 0.9400745977946836, 'val_recall': {'ORGANIC': 0.9472, 'RECYCLABLE': 0.9673, 'NON_RECYCLABLE': 0.9048}} 739s
+{'epoch': 2, 'train_loss': 0.22188992458581924, 'val_loss': 0.15393978896182636, 'val_acc': 0.9520348837209303, 'val_macro_f1': 0.9355244289902882, 'val_recall': {'ORGANIC': 0.9521, 'RECYCLABLE': 0.9553, 'NON_RECYCLABLE': 0.9048}} 565s
+{'epoch': 3, 'train_loss': 0.20628446507453918, 'val_loss': 0.14726929773771485, 'val_acc': 0.9537790697674419, 'val_macro_f1': 0.9353505444995674, 'val_recall': {'ORGANIC': 0.9565, 'RECYCLABLE': 0.9539, 'NON_RECYCLABLE': 0.9048}} 798s
+early stop: no val macro-F1 improvement for 2 epochs
+saved model\experiments\unfreeze4

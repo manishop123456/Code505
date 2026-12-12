@@ -45,8 +45,12 @@ def ex(example, description="OK"):
 
 
 ERR = {"detail": "Message explaining what went wrong", "request_id": "9f2c1a7e4b3d5a60"}
-app.add_middleware(CORSMiddleware, allow_origins=config.CORS_ORIGINS or ["*"], allow_methods=["*"], allow_headers=["*"],
-                   expose_headers=["X-Request-ID"])
+def add_cors(application, origins):
+    """CORS from CORS_ORIGINS (comma list). An empty list means "*" and is meant for local development only."""
+    application.add_middleware(CORSMiddleware, allow_origins=origins or ["*"], allow_methods=["*"], allow_headers=["*"], expose_headers=["X-Request-ID"])
+
+
+add_cors(app, config.CORS_ORIGINS)
 
 
 def _limit_key(request: Request) -> str:

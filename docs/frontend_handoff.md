@@ -4,7 +4,7 @@ The API is documented exactly in [api.md](api.md). Where it differs from the sha
 - `GET /rules` without `?item=` returns `{city, framework, count, rules: [...]}` (an object, not a bare list). With `?item=` it is a single lookup.
 - `GET /metrics` keeps its original names (`totals`, `total_items`, `co2_saved_kg_estimate`) and also returns the brief's names (`counts`, `total`, `co2_saved_kg`), plus `feedback_count`.
 - `/chat` returns `session_id`, `chips`, `resolved`, `final_category`, `rule`; the clarification flow is deterministic (max 2 questions) and works with no Gemini key. Reply language (`lang`) only works with Gemini; the offline provider is English only.
-- `/predict`: `item_name` and `reuse_idea` are null unless Gemini is enabled. The Gemini calls have not been tested against the live API.
+- `/predict`: `item_name` and `reuse_idea` are null unless Gemini is enabled. Gemini was smoke-tested live (4 calls, see `docs/gemini_check.md`); item names are the model's guess and the reuse idea is a suggestion, so label them as such.
 - `/explain/{scan_id}` works with the real model (`/health.explain_enabled`). `/feedback` needs the scan to still be in the in-memory cache (last 50 images).
 
 ## What changed for the frontend (database release)
