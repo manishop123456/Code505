@@ -2,6 +2,7 @@
 /* eslint-disable @next/next/no-img-element -- local blob previews, next/image does not apply */
 import { useEffect, useRef, useState } from "react";
 import { chat } from "@/lib/api";
+import { CAT } from "@/lib/theme";
 import type { ChatMsg, Scan } from "@/lib/types";
 
 const CHIPS = ["What bin does a pizza box go in?", "Is this battery recyclable?", "How are you doing on your recycling today?"];
@@ -18,6 +19,8 @@ export default function ChatScreen({ msgs, setMsgs, getSessionId, scan, notify }
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const end = useRef<HTMLDivElement>(null);
+  // accent = category of the last scan (neutral if there is none, or if the model was not sure)
+  const accent = scan && !scan.result.needs_clarification ? CAT[scan.result.category].color : "#8d9a93";
   useEffect(() => { end.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [msgs, busy]);
 
   async function send(raw: string) {
@@ -56,7 +59,8 @@ export default function ChatScreen({ msgs, setMsgs, getSessionId, scan, notify }
         )}
         {msgs.map((m, i) => (
           <div key={i} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
-            <div className={`max-w-[85%] whitespace-pre-wrap rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${m.role === "user" ? "bg-[#6FBF73] text-[#060706]" : "border border-border bg-surface"}`}>
+            <div className={`max-w-[85%] whitespace-pre-wrap rounded-2xl border px-4 py-2.5 text-sm leading-relaxed ${m.role === "user" ? "border-[#3a4540] bg-surface-2" : "border-border bg-surface"}`}
+              style={m.role === "assistant" ? { borderLeft: `2px solid ${accent}` } : undefined}>
               {m.imageUrl && <img src={m.imageUrl} alt="Scanned item" className="mb-2 h-32 w-full rounded-xl object-cover" />}
               {m.text}
             </div>
@@ -64,7 +68,7 @@ export default function ChatScreen({ msgs, setMsgs, getSessionId, scan, notify }
         ))}
         {busy && (
           <div className="flex justify-start" aria-label="Assistant is typing">
-            <div className="flex gap-1.5 rounded-2xl border border-border bg-surface px-4 py-3.5"><span className="dot" /><span className="dot" /><span className="dot" /></div>
+            <div className="flex gap-1.5 rounded-2xl border border-border bg-surface px-4 py-3.5" style={{ borderLeft: `2px solid ${accent}` }}><span className="dot" /><span className="dot" /><span className="dot" /></div>
           </div>
         )}
         <div ref={end} />
@@ -73,7 +77,7 @@ export default function ChatScreen({ msgs, setMsgs, getSessionId, scan, notify }
       <form onSubmit={(e) => { e.preventDefault(); send(text); }} className="sticky bottom-0 -mx-4 mt-4 flex gap-2 bg-background px-4 pb-1 pt-2 md:mx-0 md:px-0">
         <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Ask about an item or your impact…" maxLength={500}
           className="min-w-0 flex-1 rounded-2xl border border-border bg-surface px-4 py-3 text-sm outline-none placeholder:text-muted focus:border-muted" />
-        <button type="submit" disabled={busy || !text.trim()} className="rounded-2xl bg-[#6FBF73] px-5 font-semibold text-[#060706] disabled:opacity-40">Send</button>
+        <button type="submit" disabled={busy || !text.trim()} className="rounded-2xl border border-[#3a4540] px-5 text-xs font-medium uppercase tracking-[0.2em] disabled:opacity-40" style={{ color: accent }}>Send</button>
       </form>
     </div>
   );
