@@ -1,0 +1,1452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>CODE505 — Material Journey</title>
+  <style>
+    /* ==========================================================================
+       1. ROOT & RESET
+       ========================================================================== */
+    :root {
+      font-family: -apple-system, 'Segoe UI', Arial, sans-serif;
+      color: #ffffff;
+      background: #07100e;
+      font-synthesis: none;
+      --font-display: 'Arial Narrow', 'Helvetica Neue Condensed', 'Roboto Condensed', sans-serif;
+      --margin: clamp(18px, 3vw, 32px);
+      --portal-size: clamp(220px, 30vw, 330px);
+      --accent: #3fb6a8;
+      --ease-cinematic: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #07100e;
+      color: #ffffff;
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    @media (pointer: fine) {
+      *,
+      *::before,
+      *::after {
+        cursor: none !important;
+      }
+    }
+
+    /* ==========================================================================
+       2. EXPERIENCE SHELL & BACKGROUNDS
+       ========================================================================== */
+    .experience {
+      position: relative;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #07100e;
+    }
+
+    .experience[data-material="plastic"] { --accent: #3fb6a8; }
+    .experience[data-material="paper"]   { --accent: #e8d9b5; }
+    .experience[data-material="glass"]   { --accent: #5fe0c0; }
+
+    .backgrounds {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    .background {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      transition: opacity 0.9s var(--ease-cinematic);
+    }
+
+    .background.is-visible {
+      opacity: 1;
+    }
+
+    .scene-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    .shade {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 50vh;
+      z-index: 3;
+      pointer-events: none;
+      background: linear-gradient(
+        to top,
+        rgba(5, 11, 10, 0.92) 0%,
+        rgba(5, 11, 10, 0.58) 45%,
+        rgba(5, 11, 10, 0) 100%
+      );
+    }
+
+    /* ==========================================================================
+       3. PRELOADER & FLOATING LOGO
+       ========================================================================== */
+    .preloader {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: #060d0b;
+      transition: opacity 0.9s var(--ease-cinematic), visibility 0.9s;
+    }
+
+    .preloader.is-done {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    #preloader-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    .preloader-shade {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at center, transparent 15%, rgba(4, 9, 8, 0.78) 85%);
+      pointer-events: none;
+    }
+
+    .floating-logo {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      width: 52px;
+      height: 52px;
+      z-index: 60;
+      transform: translate(-50%, -50%);
+      display: grid;
+      place-items: center;
+      pointer-events: none;
+      transition:
+        transform 1.35s var(--ease-cinematic),
+        opacity 0.5s ease;
+    }
+
+    .floating-logo svg {
+      width: 100%;
+      height: 100%;
+      filter: drop-shadow(0 0 18px rgba(63, 182, 168, 0.45));
+    }
+
+    .floating-logo.is-docked {
+      opacity: 0;
+    }
+
+    .preloader-count {
+      position: fixed;
+      left: 50%;
+      bottom: clamp(28px, 6vh, 52px);
+      transform: translateX(-50%);
+      z-index: 60;
+      font-family: var(--font-display);
+      font-size: clamp(28px, 4vw, 44px);
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      font-variant-numeric: tabular-nums;
+      color: #e6f7f4;
+      pointer-events: none;
+      transition: opacity 0.65s ease, filter 0.65s ease, transform 0.65s var(--ease-cinematic);
+    }
+
+    .preloader-count .percent {
+      font-size: 0.55em;
+      opacity: 0.7;
+      margin-left: 2px;
+    }
+
+    .preloader-count.is-hidden {
+      opacity: 0;
+      filter: blur(10px);
+      transform: translate(-50%, -18px);
+    }
+
+    /* ==========================================================================
+       4. CHROME: HEADER, SIDEBAR, PORTAL, CONTENT
+       ========================================================================== */
+    .chrome {
+      transition: opacity 0.7s var(--ease-cinematic), filter 0.7s var(--ease-cinematic), transform 0.7s var(--ease-cinematic);
+    }
+
+    .experience.is-preloading .chrome {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .experience.is-traveling .chrome {
+      opacity: 0;
+      filter: blur(12px);
+    }
+
+    /* Header */
+    .header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 20;
+      padding: var(--margin);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .header-logo {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-display);
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      opacity: 0;
+      transform: translateY(-8px);
+      transition: opacity 0.8s var(--ease-cinematic) 0.25s, transform 0.8s var(--ease-cinematic) 0.25s;
+    }
+
+    .experience.is-ready .header-logo {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .header-logo svg {
+      width: 26px;
+      height: 26px;
+      flex-shrink: 0;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      opacity: 0;
+      transform: translateY(-8px);
+      transition: opacity 0.8s var(--ease-cinematic) 0.35s, transform 0.8s var(--ease-cinematic) 0.35s;
+    }
+
+    .experience.is-ready .header-actions {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .nav {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .nav a {
+      color: rgba(255, 255, 255, 0.64);
+      text-decoration: none;
+      font-size: 12.5px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      transition: color 0.25s ease;
+    }
+
+    .nav a:hover,
+    .nav a.active {
+      color: #ffffff;
+    }
+
+    .menu {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #ffffff;
+      border-radius: 999px;
+      padding: 9px 18px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      backdrop-filter: blur(8px);
+      transition: background 0.25s ease, border-color 0.25s ease, transform 0.2s ease;
+    }
+
+    .menu:hover {
+      background: rgba(255, 255, 255, 0.16);
+      border-color: var(--accent);
+    }
+
+    /* Left Material List */
+    .planet-list {
+      position: fixed;
+      left: var(--margin);
+      top: 50%;
+      transform: translateY(-50%) translateX(-18px);
+      z-index: 18;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      opacity: 0;
+      transition: opacity 0.85s var(--ease-cinematic) 0.4s, transform 0.85s var(--ease-cinematic) 0.4s;
+    }
+
+    .experience.is-ready .planet-list {
+      opacity: 1;
+      transform: translateY(-50%) translateX(0);
+    }
+
+    .planet-item {
+      font-size: 11.5px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.34);
+      transition: color 0.35s ease, transform 0.35s var(--ease-cinematic);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .planet-item::before {
+      content: '';
+      width: 6px;
+      height: 1px;
+      background: currentColor;
+      transition: width 0.35s var(--ease-cinematic);
+    }
+
+    .planet-item.active {
+      color: #ffffff;
+      font-weight: 600;
+      transform: translateX(6px);
+    }
+
+    .planet-item.active::before {
+      width: 16px;
+      background: var(--accent);
+    }
+
+    .planet-list.is-switching .planet-item.active {
+      animation: listPulse 0.6s var(--ease-cinematic);
+    }
+
+    @keyframes listPulse {
+      0%   { opacity: 0.4; transform: translateX(0); }
+      100% { opacity: 1; transform: translateX(6px); }
+    }
+
+    /* ==========================================================================
+       5. PORTAL CANVAS & INTERACTIVE TRIGGER
+       ========================================================================== */
+    .portal-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 8;
+      pointer-events: none;
+    }
+
+    .portal-wrap {
+      position: fixed;
+      left: 50%;
+      top: 47%;
+      transform: translate(-50%, -50%);
+      z-index: 15;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .portal-heading {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.72);
+      white-space: nowrap;
+      transition: opacity 0.5s ease;
+    }
+
+    .portal-heading strong {
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    #next-number {
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+      margin-right: 4px;
+    }
+
+    .portal-complete-caption {
+      font-size: 12px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--accent);
+      display: none;
+    }
+
+    .experience[data-terminal="true"] .portal-heading {
+      display: none;
+    }
+
+    .experience[data-terminal="true"] .portal-complete-caption {
+      display: block;
+    }
+
+    .portal {
+      position: relative;
+      width: var(--portal-size);
+      height: calc(var(--portal-size) * 1.18);
+      border: none;
+      background: transparent;
+      border-radius: clamp(56px, 9vw, 96px);
+      display: grid;
+      place-items: center;
+      outline: none;
+    }
+
+    #portal-canvas-media {
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.6s ease;
+    }
+
+    .experience[data-terminal="true"] #portal-canvas-media {
+      opacity: 1;
+    }
+
+    /* ==========================================================================
+       6. BOTTOM-LEFT MATERIAL TITLE & STAGGERED FACTS
+       ========================================================================== */
+    .planet-content {
+      position: fixed;
+      left: var(--margin);
+      right: var(--margin);
+      bottom: var(--margin);
+      z-index: 16;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 28px;
+      pointer-events: none;
+    }
+
+    #planet-title {
+      font-family: var(--font-display);
+      font-size: clamp(56px, 12vw, 154px);
+      font-weight: 700;
+      line-height: 0.86;
+      letter-spacing: -0.025em;
+      text-transform: uppercase;
+      color: #ffffff;
+      opacity: 0;
+      filter: blur(8px);
+      transform: translateY(24px);
+      transition:
+        opacity 0.8s var(--ease-cinematic),
+        filter 0.8s var(--ease-cinematic),
+        transform 0.8s var(--ease-cinematic);
+    }
+
+    .experience.is-revealed #planet-title {
+      opacity: 1;
+      filter: blur(0);
+      transform: translateY(0);
+    }
+
+    #facts {
+      width: min(440px, 44vw);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .fact {
+      display: grid;
+      grid-template-columns: 122px 1fr;
+      gap: 10px;
+      padding-top: 7px;
+      border-top: 1px solid rgba(255, 255, 255, 0.14);
+      font-size: 12.5px;
+      line-height: 1.4;
+      opacity: 0;
+      filter: blur(6px);
+      transform: translateY(16px);
+      transition:
+        opacity 0.75s var(--ease-cinematic),
+        filter 0.75s var(--ease-cinematic),
+        transform 0.75s var(--ease-cinematic);
+    }
+
+    .fact:nth-child(1) { transition-delay: 0.10s; }
+    .fact:nth-child(2) { transition-delay: 0.19s; }
+    .fact:nth-child(3) { transition-delay: 0.28s; }
+    .fact:nth-child(4) { transition-delay: 0.37s; }
+
+    .experience.is-revealed .fact {
+      opacity: 1;
+      filter: blur(0);
+      transform: translateY(0);
+    }
+
+    .fact dt {
+      font-size: 10.5px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .fact dd {
+      color: rgba(255, 255, 255, 0.82);
+    }
+
+    /* ==========================================================================
+       7. TRANSITION LAYER, LOADING TEXT & CUSTOM CURSOR
+       ========================================================================== */
+    .transition-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 25;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.45s ease;
+    }
+
+    .experience.is-traveling .transition-layer {
+      opacity: 1;
+    }
+
+    #transition-canvas {
+      width: 100%;
+      height: 100%;
+    }
+
+    .loading {
+      position: fixed;
+      left: 50%;
+      bottom: clamp(24px, 5vh, 42px);
+      transform: translateX(-50%);
+      z-index: 30;
+      font-size: 11.5px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.8);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.35s ease;
+    }
+
+    .experience.is-traveling .loading {
+      opacity: 1;
+    }
+
+    .custom-cursor {
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 90;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+
+    .custom-cursor.is-visible {
+      opacity: 1;
+    }
+
+    .cursor-dot {
+      position: absolute;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #ffffff;
+      transform: translate(-50%, -50%);
+    }
+
+    .cursor-orbit {
+      position: absolute;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      transform: translate(-50%, -50%) scale(1);
+      transition: transform 0.28s var(--ease-cinematic), border-color 0.28s ease;
+    }
+
+    .cursor-label {
+      position: absolute;
+      left: 26px;
+      top: 0;
+      transform: translateY(-50%) translateX(-6px);
+      font-size: 10.5px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #ffffff;
+      background: rgba(7, 16, 14, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      padding: 4px 10px;
+      border-radius: 999px;
+      opacity: 0;
+      transition: opacity 0.25s ease, transform 0.25s var(--ease-cinematic);
+      white-space: nowrap;
+    }
+
+    .custom-cursor.is-portal .cursor-orbit {
+      transform: translate(-50%, -50%) scale(1.65);
+      border-color: var(--accent);
+    }
+
+    .custom-cursor.is-portal .cursor-label {
+      opacity: 1;
+      transform: translateY(-50%) translateX(0);
+    }
+
+    @media (pointer: coarse) {
+      .custom-cursor {
+        display: none !important;
+      }
+    }
+
+    /* ==========================================================================
+       8. RESPONSIVE (768px & 375px)
+       ========================================================================== */
+    @media (max-width: 960px) {
+      .planet-content {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 14px;
+      }
+
+      #facts {
+        width: 100%;
+      }
+    }
+
+    @media (max-width: 639px) {
+      .nav,
+      .planet-list {
+        display: none;
+      }
+
+      .portal-wrap {
+        top: 38%;
+      }
+
+      .portal {
+        width: clamp(190px, 52vw, 250px);
+        height: clamp(220px, 60vw, 290px);
+      }
+
+      #planet-title {
+        font-size: clamp(46px, 14vw, 72px);
+      }
+
+      .fact {
+        grid-template-columns: 102px 1fr;
+        font-size: 11.5px;
+        gap: 8px;
+        padding-top: 6px;
+      }
+
+      .menu {
+        padding: 7px 14px;
+        font-size: 11px;
+      }
+    }
+
+    /* ==========================================================================
+       9. REDUCED MOTION
+       ========================================================================== */
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="experience is-preloading" data-material="plastic">
+    <div class="backgrounds" aria-hidden="true">
+      <canvas id="plastic-background" class="background is-visible"></canvas>
+      <canvas id="paper-background" class="background"></canvas>
+      <canvas id="glass-background" class="background"></canvas>
+    </div>
+
+    <div class="preloader" id="preloader" aria-label="Loading">
+      <canvas id="preloader-canvas"></canvas>
+      <div class="preloader-shade"></div>
+    </div>
+
+    <div class="floating-logo" id="floating-logo" aria-hidden="true">
+      <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M35.5 11.2L44.8 27.3L49.2 24.7L44.2 33.8L33.9 33.6L38.3 31.1L30.8 18.1C29.7 16.2 27.1 16.2 26 18.1L22.6 24L16.3 20.4L19.7 14.5C23.2 8.4 32 8.4 35.5 11.2Z" fill="#5fe0c0"/>
+        <path d="M51.1 39.2L41.8 55.3C38.3 61.4 29.5 61.4 26 55.3L22.6 49.4L18.2 51.9L23.2 42.8L33.5 43L29.1 45.5L36.6 58.5C37.7 60.4 40.3 60.4 41.4 58.5L44.8 52.6L51.1 39.2Z" fill="#3fb6a8"/>
+        <path d="M12.9 47.2L8.4 39.4C4.9 33.3 9.3 25.7 16.3 25.7H23.1V20.6L31 28.4L23.1 36.2V31.1H16.3C14.1 31.1 12.8 33.4 13.9 35.3L19.2 44.5L12.9 47.2Z" fill="#9cf2dc"/>
+      </svg>
+    </div>
+
+    <div class="preloader-count" id="preloader-count" aria-live="polite">
+      <span id="preloader-value">0</span><span class="percent">%</span>
+    </div>
+
+    <canvas id="scene-canvas" class="scene-canvas" aria-hidden="true"></canvas>
+    <div class="shade" aria-hidden="true"></div>
+
+    <header class="header chrome">
+      <div class="header-logo">
+        <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M35.5 11.2L44.8 27.3L49.2 24.7L44.2 33.8L33.9 33.6L38.3 31.1L30.8 18.1C29.7 16.2 27.1 16.2 26 18.1L22.6 24L16.3 20.4L19.7 14.5C23.2 8.4 32 8.4 35.5 11.2Z" fill="#5fe0c0"/>
+          <path d="M51.1 39.2L41.8 55.3C38.3 61.4 29.5 61.4 26 55.3L22.6 49.4L18.2 51.9L23.2 42.8L33.5 43L29.1 45.5L36.6 58.5C37.7 60.4 40.3 60.4 41.4 58.5L44.8 52.6L51.1 39.2Z" fill="#3fb6a8"/>
+          <path d="M12.9 47.2L8.4 39.4C4.9 33.3 9.3 25.7 16.3 25.7H23.1V20.6L31 28.4L23.1 36.2V31.1H16.3C14.1 31.1 12.8 33.4 13.9 35.3L19.2 44.5L12.9 47.2Z" fill="#9cf2dc"/>
+        </svg>
+        <span>CODE505</span>
+      </div>
+
+      <div class="header-actions">
+        <nav class="nav" aria-label="Primary navigation">
+          <a class="active" href="#about">About</a>
+          <a href="#sort">How to sort</a>
+          <a href="#materials">Materials</a>
+        </nav>
+        <button class="menu" type="button" id="scanItemBtn">Scan an item</button>
+      </div>
+    </header>
+
+    <aside class="planet-list chrome" aria-label="Materials"></aside>
+
+    <canvas id="portal-canvas" class="portal-canvas" aria-hidden="true"></canvas>
+
+    <section class="portal-wrap chrome" aria-label="Next material">
+      <div class="portal-heading">
+        <span>Next up:</span>
+        <span><span id="next-number">[02]</span> <strong id="next-name">Paper</strong></span>
+      </div>
+      <div class="portal-complete-caption">You've completed the journey</div>
+      <button class="portal" id="portal" type="button" aria-label="Learn about Paper">
+        <canvas id="portal-canvas-media"></canvas>
+      </button>
+    </section>
+
+    <section class="planet-content chrome" aria-live="polite">
+      <h1 id="planet-title">PLASTIC</h1>
+      <dl id="facts"></dl>
+    </section>
+
+    <div class="transition-layer" aria-hidden="true">
+      <canvas id="transition-canvas"></canvas>
+    </div>
+
+    <div class="loading" aria-hidden="true">Sorting…</div>
+
+    <div class="custom-cursor" aria-hidden="true">
+      <span class="cursor-orbit"></span>
+      <span class="cursor-dot"></span>
+      <span class="cursor-label">Explore</span>
+    </div>
+  </main>
+
+  <script>
+    (() => {
+      'use strict';
+
+      /* ========================================================================
+         DATA MODEL
+         ======================================================================== */
+      const materials = ['Plastic', 'Paper', 'Glass', 'Metal', 'Organic', 'Textile', 'E-Waste', 'Hazardous'];
+
+      const states = {
+        plastic: {
+          name: 'Plastic',
+          next: 'Paper',
+          nextKey: 'paper',
+          number: '[02]',
+          scene: 'paper-background',
+          facts: [
+            ['Decomposition:', 'Up to 450 years in a landfill.'],
+            ['Recyclable:', 'Most rigid plastics (bottles, containers) — check the resin code.'],
+            ['Process:', 'Sorted by polymer type, shredded, melted and reformed into pellets.'],
+            ['Tip:', 'Rinse food residue off before it goes in the dry-waste bin.']
+          ]
+        },
+        paper: {
+          name: 'Paper',
+          next: 'Glass',
+          nextKey: 'glass',
+          number: '[03]',
+          scene: 'glass-background',
+          facts: [
+            ['Decomposition:', '2–6 weeks if kept dry and uncontaminated.'],
+            ['Recyclable:', 'Yes — fibers can be reprocessed roughly 5–7 times before they weaken.'],
+            ['Process:', 'Pulped with water, screened, and pressed into new sheets.'],
+            ['Tip:', 'Keep it dry and free of food grease — greasy paper goes to organic waste.']
+          ]
+        },
+        glass: {
+          name: 'Glass',
+          next: null,
+          nextKey: null,
+          number: '[04]',
+          terminal: true,
+          facts: [
+            ['Decomposition:', 'Effectively never breaks down naturally.'],
+            ['Recyclable:', 'Infinitely — glass can be melted and reformed with no quality loss.'],
+            ['Process:', 'Crushed into cullet, melted at high heat, and reformed into new glass.'],
+            ['Tip:', 'Separate by colour where your local facility asks for it.']
+          ]
+        }
+      };
+
+      /* ========================================================================
+         DOM REFERENCES
+         ======================================================================== */
+      const expEl = document.querySelector('.experience');
+      const planetListEl = document.querySelector('.planet-list');
+      const planetTitleEl = document.getElementById('planet-title');
+      const factsEl = document.getElementById('facts');
+      const nextNumberEl = document.getElementById('next-number');
+      const nextNameEl = document.getElementById('next-name');
+      const portalBtn = document.getElementById('portal');
+      const portalMediaCanvas = document.getElementById('portal-canvas-media');
+
+      const bgCanvases = {
+        plastic: document.getElementById('plastic-background'),
+        paper: document.getElementById('paper-background'),
+        glass: document.getElementById('glass-background')
+      };
+
+      const preloaderEl = document.getElementById('preloader');
+      const preloaderCanvas = document.getElementById('preloader-canvas');
+      const preloaderCountEl = document.getElementById('preloader-count');
+      const preloaderValueEl = document.getElementById('preloader-value');
+      const floatingLogoEl = document.getElementById('floating-logo');
+      const headerLogoEl = document.querySelector('.header-logo svg');
+
+      const sceneCanvas = document.getElementById('scene-canvas');
+      const portalCanvas = document.getElementById('portal-canvas');
+      const transitionCanvas = document.getElementById('transition-canvas');
+
+      const cursorEl = document.querySelector('.custom-cursor');
+      const isTouch = window.matchMedia('(pointer: coarse)').matches;
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      let currentKey = 'plastic';
+      let hasRenderedOnce = false;
+      let isTraveling = false;
+
+      /* ========================================================================
+         HELPERS
+         ======================================================================== */
+      function easeInOutCubic(t) {
+        return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      }
+
+      function resizeCanvas(canvas) {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const rect = canvas.getBoundingClientRect();
+        const w = Math.max(1, Math.floor(rect.width * dpr));
+        const h = Math.max(1, Math.floor(rect.height * dpr));
+        if (canvas.width !== w || canvas.height !== h) {
+          canvas.width = w;
+          canvas.height = h;
+        }
+        return { dpr, width: rect.width, height: rect.height };
+      }
+
+      /* ========================================================================
+         PROCEDURAL PARTICLE SCENES (Plastic, Paper, Glass)
+         ======================================================================== */
+      function createParticles(type, w, h) {
+        const count = type === 'glass' ? 30 : 26;
+        const list = [];
+        for (let i = 0; i < count; i++) {
+          if (type === 'plastic') {
+            list.push({
+              x: Math.random() * w,
+              y: Math.random() * h,
+              vx: (Math.random() - 0.5) * 0.25,
+              vy: -(0.28 + Math.random() * 0.45),
+              size: 16 + Math.random() * 24,
+              rotation: (Math.random() - 0.5) * 0.5,
+              vr: (Math.random() - 0.5) * 0.004,
+              opacity: 0.14 + Math.random() * 0.28,
+              phase: Math.random() * Math.PI * 2
+            });
+          } else if (type === 'paper') {
+            list.push({
+              x: Math.random() * w,
+              y: Math.random() * h,
+              vx: 0.25 + Math.random() * 0.35,
+              vy: 0.18 + Math.random() * 0.3,
+              size: 12 + Math.random() * 18,
+              rotation: Math.random() * Math.PI * 2,
+              vr: (Math.random() - 0.5) * 0.012,
+              opacity: 0.16 + Math.random() * 0.3,
+              phase: Math.random() * Math.PI * 2
+            });
+          } else {
+            list.push({
+              x: Math.random() * w,
+              y: Math.random() * h,
+              vx: (Math.random() - 0.5) * 0.32,
+              vy: -0.18 + (Math.random() - 0.5) * 0.25,
+              size: 10 + Math.random() * 16,
+              rotation: Math.random() * Math.PI * 2,
+              vr: (Math.random() - 0.5) * 0.009,
+              opacity: 0.18 + Math.random() * 0.32,
+              phase: Math.random() * Math.PI * 2,
+              sparkle: Math.random() * 12
+            });
+          }
+        }
+        return list;
+      }
+
+      const sceneConfigs = {
+        plastic: { bg: '#0b2b2e', color: '#3fb6a8', particles: [] },
+        paper:   { bg: '#2b2013', color: '#e8d9b5', particles: [] },
+        glass:   { bg: '#0a2a2c', color: '#5fe0c0', particles: [] }
+      };
+
+      function initAllScenes() {
+        Object.keys(bgCanvases).forEach((key) => {
+          const { width, height } = resizeCanvas(bgCanvases[key]);
+          sceneConfigs[key].particles = createParticles(key, width, height);
+        });
+      }
+
+      function drawMaterialScene(canvas, type, speedMultiplier = 1, time = 0) {
+        const ctx = canvas.getContext('2d');
+        const { dpr, width, height } = resizeCanvas(canvas);
+        const cfg = sceneConfigs[type];
+        if (!cfg.particles.length) cfg.particles = createParticles(type, width, height);
+
+        ctx.save();
+        ctx.scale(dpr, dpr);
+
+        // Background fill
+        ctx.fillStyle = cfg.bg;
+        ctx.fillRect(0, 0, width, height);
+
+        // Subtle atmospheric radial gradient
+        const grad = ctx.createRadialGradient(width * 0.5, height * 0.45, 20, width * 0.5, height * 0.5, Math.max(width, height) * 0.7);
+        grad.addColorStop(0, 'rgba(255, 255, 255, 0.05)');
+        grad.addColorStop(1, 'rgba(0, 0, 0, 0.25)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, width, height);
+
+        for (const p of cfg.particles) {
+          p.x += p.vx * speedMultiplier + (type === 'plastic' ? Math.sin(time * 0.0012 + p.phase) * 0.25 : 0);
+          p.y += p.vy * speedMultiplier;
+          p.rotation += p.vr * speedMultiplier;
+
+          const pad = p.size * 2;
+          if (p.x < -pad) p.x = width + pad;
+          if (p.x > width + pad) p.x = -pad;
+          if (p.y < -pad) p.y = height + pad;
+          if (p.y > height + pad) p.y = -pad;
+
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rotation);
+
+          let alpha = p.opacity;
+          if (type === 'glass') {
+            p.sparkle += 0.025 * speedMultiplier;
+            const flash = Math.pow(Math.max(0, Math.sin(p.sparkle)), 14);
+            alpha = Math.min(0.92, p.opacity + flash * 0.65);
+          }
+
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = cfg.color;
+
+          if (type === 'plastic') {
+            // Soft rounded-rect bottle/bag silhouette
+            const rw = p.size * 0.68;
+            const rh = p.size * 1.15;
+            const r = Math.min(rw, rh) * 0.32;
+            ctx.beginPath();
+            ctx.roundRect(-rw / 2, -rh / 2, rw, rh, r);
+            ctx.fill();
+          } else if (type === 'paper') {
+            // Small drifting leaf / sheet rect
+            const rw = p.size * 1.1;
+            const rh = p.size * 0.72;
+            ctx.beginPath();
+            ctx.roundRect(-rw / 2, -rh / 2, rw, rh, 2.5);
+            ctx.fill();
+          } else {
+            // Triangular glass shard
+            const s = p.size;
+            ctx.beginPath();
+            ctx.moveTo(0, -s * 0.65);
+            ctx.lineTo(s * 0.56, s * 0.48);
+            ctx.lineTo(-s * 0.48, s * 0.36);
+            ctx.closePath();
+            ctx.fill();
+          }
+
+          ctx.restore();
+        }
+
+        ctx.restore();
+      }
+
+      /* ========================================================================
+         TERMINAL-STATE PORTAL BADGE (#portal-canvas-media)
+         ======================================================================== */
+      function drawTerminalPortalBadge() {
+        const ctx = portalMediaCanvas.getContext('2d');
+        const { dpr, width, height } = resizeCanvas(portalMediaCanvas);
+        ctx.save();
+        ctx.scale(dpr, dpr);
+        ctx.clearRect(0, 0, width, height);
+
+        const cx = width / 2;
+        const cy = height / 2;
+        const r = Math.min(width, height) * 0.34;
+
+        // Circular badge
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(10, 42, 44, 0.88)';
+        ctx.fill();
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = 'rgba(95, 224, 192, 0.65)';
+        ctx.stroke();
+
+        // Inner ring
+        ctx.beginPath();
+        ctx.arc(cx, cy, r * 0.84, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(95, 224, 192, 0.22)';
+        ctx.stroke();
+
+        // Minimal recycling triangle glyph
+        ctx.save();
+        ctx.translate(cx, cy - 12);
+        ctx.strokeStyle = '#5fe0c0';
+        ctx.lineWidth = 2.4;
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(0, -18);
+        ctx.lineTo(16, 10);
+        ctx.lineTo(-16, 10);
+        ctx.closePath();
+        ctx.stroke();
+        ctx.restore();
+
+        // Material label
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '700 13px -apple-system, Segoe UI, Arial, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('GLASS · COMPLETE', cx, cy + 28);
+
+        ctx.restore();
+      }
+
+      /* ========================================================================
+         RENDER STATE
+         ======================================================================== */
+      function render(key) {
+        const st = states[key];
+        currentKey = key;
+
+        expEl.setAttribute('data-material', key);
+        if (st.terminal) {
+          expEl.setAttribute('data-terminal', 'true');
+        } else {
+          expEl.removeAttribute('data-terminal');
+        }
+
+        planetTitleEl.textContent = st.name.toUpperCase();
+
+        if (!st.terminal) {
+          nextNumberEl.textContent = st.number;
+          nextNameEl.textContent = st.next;
+          portalBtn.setAttribute('aria-label', `Learn about ${st.next}`);
+        } else {
+          portalBtn.setAttribute('aria-label', 'Journey complete');
+          drawTerminalPortalBadge();
+        }
+
+        factsEl.innerHTML = st.facts
+          .map(([k, v]) => `<div class="fact"><dt>${k}</dt><dd>${v}</dd></div>`)
+          .join('');
+
+        planetListEl.innerHTML = materials
+          .map((m) => {
+            const isActive = m.toLowerCase() === key;
+            return `<span class="planet-item${isActive ? ' active' : ''}">${m}</span>`;
+          })
+          .join('');
+
+        if (hasRenderedOnce) {
+          planetListEl.classList.remove('is-switching');
+          void planetListEl.offsetWidth;
+          planetListEl.classList.add('is-switching');
+        }
+        hasRenderedOnce = true;
+
+        Object.entries(bgCanvases).forEach(([bgKey, canvas]) => {
+          canvas.classList.toggle('is-visible', bgKey === key);
+        });
+      }
+
+      /* ========================================================================
+         PORTAL CANVAS: FAKE-3D PERSPECTIVE ROUNDED RECT MASK
+         ======================================================================== */
+      const portalState = {
+        targetTiltX: 0,
+        targetTiltY: 0,
+        tiltX: 0,
+        tiltY: 0,
+        expandProgress: 0 // 0 = rest window, 1 = full screen
+      };
+
+      function sampleRoundedRect(w, h, r, perCorner = 12) {
+        const pts = [];
+        const hw = w / 2;
+        const hh = h / 2;
+        const rad = Math.min(r, hw, hh);
+        const corners = [
+          { cx: hw - rad, cy: -hh + rad, start: -Math.PI / 2, end: 0 },
+          { cx: hw - rad, cy: hh - rad, start: 0, end: Math.PI / 2 },
+          { cx: -hw + rad, cy: hh - rad, start: Math.PI / 2, end: Math.PI },
+          { cx: -hw + rad, cy: -hh + rad, start: Math.PI, end: Math.PI * 1.5 }
+        ];
+        for (const c of corners) {
+          for (let i = 0; i <= perCorner; i++) {
+            const a = c.start + ((c.end - c.start) * i) / perCorner;
+            pts.push({ x: c.cx + Math.cos(a) * rad, y: c.cy + Math.sin(a) * rad });
+          }
+        }
+        return pts;
+      }
+
+      function projectPoint(pt, rx, ry, focal = 860) {
+        // Rotate Y
+        const cosY = Math.cos(ry);
+        const sinY = Math.sin(ry);
+        const x1 = pt.x * cosY;
+        const z1 = -pt.x * sinY;
+        // Rotate X
+        const cosX = Math.cos(rx);
+        const sinX = Math.sin(rx);
+        const y2 = pt.y * cosX - z1 * sinX;
+        const z2 = pt.y * sinX + z1 * cosX;
+
+        const scale = focal / (focal + z2);
+        return { x: x1 * scale, y: y2 * scale };
+      }
+
+      function drawPortalMask() {
+        const ctx = portalCanvas.getContext('2d');
+        const { dpr, width, height } = resizeCanvas(portalCanvas);
+        ctx.save();
+        ctx.scale(dpr, dpr);
+        ctx.clearRect(0, 0, width, height);
+
+        const st = states[currentKey];
+        if (st.terminal && portalState.expandProgress === 0) {
+          ctx.restore();
+          return;
+        }
+
+        // Smooth pointer tilt
+        portalState.tiltX += (portalState.targetTiltX - portalState.tiltX) * 0.08;
+        portalState.tiltY += (portalState.targetTiltY - portalState.tiltY) * 0.08;
+
+        const p = portalState.expandProgress;
+        const rect = portalBtn.getBoundingClientRect();
+        const baseW = rect.width || 280;
+        const baseH = rect.height || 330;
+        const baseCx = rect.left + baseW / 2;
+        const baseCy = rect.top + baseH / 2;
+
+        const winW = baseW + (width - baseW) * p;
+        const winH = baseH + (height - baseH) * p;
+        const cx = baseCx + (width / 2 - baseCx) * p;
+        const cy = baseCy + (height / 2 - baseCy) * p;
+        const baseRadius = Math.min(92, baseW * 0.28);
+        const radius = baseRadius * (1 - p);
+
+        const rx = portalState.tiltX * (1 - p);
+        const ry = portalState.tiltY * (1 - p);
+
+        const pts = sampleRoundedRect(winW, winH, radius, 12);
+        const projected = pts.map((pt) => {
+          const pr = projectPoint(pt, rx, ry, 860);
+          return { x: cx + pr.x, y: cy + pr.y };
+        });
+
+        ctx.save();
+        ctx.beginPath();
+        projected.forEach((pt, idx) => {
+          if (idx === 0) ctx.moveTo(pt.x, pt.y);
+          else ctx.lineTo(pt.x, pt.y);
+        });
+        ctx.closePath();
+
+        // Clip and draw the next material's live procedural canvas, screen-locked
+        ctx.save();
+        ctx.clip();
+        const sourceKey = st.nextKey || currentKey;
+        const sourceCanvas = bgCanvases[sourceKey];
+        if (sourceCanvas && sourceCanvas.width > 0) {
+          ctx.drawImage(sourceCanvas, 0, 0, width, height);
+        }
+
+        // Soft bottom gradient shade inside the portal for legibility
+        const pGrad = ctx.createLinearGradient(0, cy, 0, cy + winH / 2);
+        pGrad.addColorStop(0, 'rgba(5, 11, 10, 0)');
+        pGrad.addColorStop(1, 'rgba(5, 11, 10, 0.55)');
+        ctx.fillStyle = pGrad;
+        ctx.fillRect(0, 0, width, height);
+        ctx.restore();
+
+        // Subtle luminous border around the portal window
+        ctx.lineWidth = 1.4;
+        ctx.strokeStyle = `rgba(255, 255, 255, ${0.32 * (1 - p)})`;
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.restore();
+      }
+
+      /* ========================================================================
+         POINTER TILT & CUSTOM CURSOR
+         ======================================================================== */
+      const cursorPos = { x: -100, y: -100, tx: -100, ty: -100, visible: false };
+
+      if (!isTouch) {
+        window.addEventListener('pointermove', (e) => {
+          cursorPos.tx = e.clientX;
+          cursorPos.ty = e.clientY;
+          if (!cursorPos.visible) {
+            cursorPos.visible = true;
+            cursorPos.x = e.clientX;
+            cursorPos.y = e.clientY;
+            cursorEl.classList.add('is-visible');
+          }
+
+          if (!reducedMotion) {
+            const nx = (e.clientX / window.innerWidth) * 2 - 1;
+            const ny = (e.clientY / window.innerHeight) * 2 - 1;
+            const maxRad = (16 * Math.PI) / 180;
+            portalState.targetTiltY = nx * maxRad;
+            portalState.targetTiltX = -ny * maxRad;
+          }
+        });
+
+        window.addEventListener('pointerleave', () => {
+          portalState.targetTiltX = 0;
+          portalState.targetTiltY = 0;
+        });
+
+        portalBtn.addEventListener('pointerenter', () => {
+          if (!states[currentKey].terminal) cursorEl.classList.add('is-portal');
+        });
+        portalBtn.addEventListener('pointerleave', () => {
+          cursorEl.classList.remove('is-portal');
+        });
+      }
+
+      /* ========================================================================
+         TRAVEL TRANSITION
+         ======================================================================== */
+      function animateValue(duration, onUpdate, onDone) {
+        const start = performance.now();
+        function step(now) {
+          const raw = Math.min(1, (now - start) / duration);
+          onUpdate(easeInOutCubic(raw), raw);
+          if (raw < 1) requestAnimationFrame(step);
+          else if (onDone) onDone();
+        }
+        requestAnimationFrame(step);
+      }
+
+      portalBtn.addEventListener('click', () => {
+        const st = states[currentKey];
+        if (isTraveling || st.terminal || !st.nextKey) return;
+        isTraveling = true;
+
+        const targetKey = st.nextKey;
+        expEl.classList.add('is-traveling');
+        expEl.classList.remove('is-revealed');
+        cursorEl.classList.remove('is-portal');
+
+        const expandDur = reducedMotion ? 80 : 850;
+        const contractDur = reducedMotion ? 80 : 750;
+
+        // Expand portal window to fill viewport
+        animateValue(
+          expandDur,
+          (eased) => {
+            portalState.expandProgress = eased;
+            drawMaterialScene(transitionCanvas, targetKey, 2.2, performance.now());
+          },
+          () => {
+            // Commit to new material
+            render(targetKey);
+
+            // Contract mask back to resting window
+            animateValue(
+              contractDur,
+              (eased) => {
+                portalState.expandProgress = 1 - eased;
+              },
+              () => {
+                portalState.expandProgress = 0;
+                isTraveling = false;
+                expEl.classList.remove('is-traveling');
+                requestAnimationFrame(() => expEl.classList.add('is-revealed'));
+              }
+            );
+          }
+        );
+      });
+
+      document.getElementById('scanItemBtn').addEventListener('click', () => {
+        if (!states[currentKey].terminal) {
+          portalBtn.click();
+        } else {
+          // Reset journey back to Plastic for easy replay
+          expEl.classList.remove('is-revealed');
+          render('plastic');
+          requestAnimationFrame(() => expEl.classList.add('is-revealed'));
+        }
+      });
+
+      /* ========================================================================
+         PRELOADER SEQUENCE (~2.5s)
+         ======================================================================== */
+      function runPreloader() {
+        const duration = reducedMotion ? 200 : 2500;
+        const start = performance.now();
+
+        function drawPreloaderFrame(now) {
+          const progress = Math.min(1, (now - start) / duration);
+          const pct = Math.round(easeInOutCubic(progress) * 100);
+          preloaderValueEl.textContent = String(pct);
+
+          const ctx = preloaderCanvas.getContext('2d');
+          const { dpr, width, height } = resizeCanvas(preloaderCanvas);
+          ctx.save();
+          ctx.scale(dpr, dpr);
+          ctx.clearRect(0, 0, width, height);
+
+          // Soft pulsing orbital ring behind floating logo
+          const cx = width / 2;
+          const cy = height / 2;
+          const radius = 58 + Math.sin(now * 0.004) * 5;
+          ctx.beginPath();
+          ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+          ctx.strokeStyle = 'rgba(63, 182, 168, 0.28)';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.arc(cx, cy, radius + 16, now * 0.002, now * 0.002 + Math.PI * 1.15);
+          ctx.strokeStyle = 'rgba(95, 224, 192, 0.65)';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          ctx.restore();
+
+          if (progress < 1) {
+            requestAnimationFrame(drawPreloaderFrame);
+          } else {
+            finishPreloader();
+          }
+        }
+
+        requestAnimationFrame(drawPreloaderFrame);
+      }
+
+      function finishPreloader() {
+        preloaderCountEl.classList.add('is-hidden');
+        expEl.classList.remove('is-preloading');
+        expEl.classList.add('is-ready');
+
+        // Glide floating logo to header slot
+        const fromRect = floatingLogoEl.getBoundingClientRect();
+        const toRect = headerLogoEl.getBoundingClientRect();
+        const dx = toRect.left + toRect.width / 2 - (fromRect.left + fromRect.width / 2);
+        const dy = toRect.top + toRect.height / 2 - (fromRect.top + fromRect.height / 2);
+        const scale = toRect.width / fromRect.width;
+
+        floatingLogoEl.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(${scale})`;
+
+        setTimeout(() => {
+          preloaderEl.classList.add('is-done');
+          floatingLogoEl.classList.add('is-docked');
+          expEl.classList.add('is-revealed');
+        }, reducedMotion ? 50 : 950);
+      }
+
+      /* ========================================================================
+         MAIN ANIMATION LOOP
+         ======================================================================== */
+      function tick(now) {
+        drawMaterialScene(bgCanvases.plastic, 'plastic', 1, now);
+        drawMaterialScene(bgCanvases.paper, 'paper', 1, now);
+        drawMaterialScene(bgCanvases.glass, 'glass', 1, now);
+
+        drawPortalMask();
+
+        if (!isTouch && cursorPos.visible) {
+          cursorPos.x += (cursorPos.tx - cursorPos.x) * 0.18;
+          cursorPos.y += (cursorPos.ty - cursorPos.y) * 0.18;
+          cursorEl.style.transform = `translate3d(${cursorPos.x}px, ${cursorPos.y}px, 0)`;
+        }
+
+        requestAnimationFrame(tick);
+      }
+
+      window.addEventListener('resize', () => {
+        initAllScenes();
+        if (states[currentKey].terminal) drawTerminalPortalBadge();
+      });
+
+      // Boot
+      initAllScenes();
+      render('plastic');
+      requestAnimationFrame(tick);
+      runPreloader();
+    })();
+  </script>
+</body>
+</html>
