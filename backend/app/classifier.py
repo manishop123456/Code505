@@ -41,7 +41,8 @@ class Classifier:
             "category": best["category"],
             "confidence": best["confidence"],
             "top3": top3,
-            "needs_clarification": best["confidence"] < config.CONF_THRESHOLD,
+            "needs_clarification": best["confidence"] < config.CONF_THRESHOLD
+                                   or (best["category"] == "NON_RECYCLABLE" and best["confidence"] < config.NONREC_THRESHOLD),
             "model": self.name,
             "is_dummy_model": self.is_dummy,
         }

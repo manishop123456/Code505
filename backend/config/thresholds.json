@@ -1,0 +1,99 @@
+{
+  "NON_RECYCLABLE": 0.85,
+  "tuned_on": "validation split only",
+  "rule": "smallest t with val precision >= 0.97 and confident recall >= 0.8",
+  "val_table": [
+    {
+      "t": 0.0,
+      "precision": 0.9306930693069307,
+      "recall_confident": 0.8952380952380953,
+      "clarified": 0,
+      "clarified_share": 0.0
+    },
+    {
+      "t": 0.4,
+      "precision": 0.9306930693069307,
+      "recall_confident": 0.8952380952380953,
+      "clarified": 0,
+      "clarified_share": 0.0
+    },
+    {
+      "t": 0.45,
+      "precision": 0.9306930693069307,
+      "recall_confident": 0.8952380952380953,
+      "clarified": 0,
+      "clarified_share": 0.0
+    },
+    {
+      "t": 0.5,
+      "precision": 0.9393939393939394,
+      "recall_confident": 0.8857142857142857,
+      "clarified": 2,
+      "clarified_share": 0.0005813953488372093
+    },
+    {
+      "t": 0.55,
+      "precision": 0.9381443298969072,
+      "recall_confident": 0.8666666666666667,
+      "clarified": 4,
+      "clarified_share": 0.0011627906976744186
+    },
+    {
+      "t": 0.6,
+      "precision": 0.9473684210526315,
+      "recall_confident": 0.8571428571428571,
+      "clarified": 6,
+      "clarified_share": 0.0017441860465116279
+    },
+    {
+      "t": 0.65,
+      "precision": 0.9473684210526315,
+      "recall_confident": 0.8571428571428571,
+      "clarified": 6,
+      "clarified_share": 0.0017441860465116279
+    },
+    {
+      "t": 0.7,
+      "precision": 0.9468085106382979,
+      "recall_confident": 0.8476190476190476,
+      "clarified": 7,
+      "clarified_share": 0.0020348837209302325
+    },
+    {
+      "t": 0.75,
+      "precision": 0.946236559139785,
+      "recall_confident": 0.8380952380952381,
+      "clarified": 8,
+      "clarified_share": 0.002325581395348837
+    },
+    {
+      "t": 0.8,
+      "precision": 0.946236559139785,
+      "recall_confident": 0.8380952380952381,
+      "clarified": 8,
+      "clarified_share": 0.002325581395348837
+    },
+    {
+      "t": 0.85,
+      "precision": 0.9770114942528736,
+      "recall_confident": 0.8095238095238095,
+      "clarified": 14,
+      "clarified_share": 0.004069767441860465
+    },
+    {
+      "t": 0.9,
+      "precision": 0.9764705882352941,
+      "recall_confident": 0.7904761904761904,
+      "clarified": 16,
+      "clarified_share": 0.004651162790697674
+    },
+    {
+      "t": 0.95,
+      "precision": 0.9866666666666667,
+      "recall_confident": 0.7047619047619048,
+      "clarified": 26,
+      "clarified_share": 0.007558139534883721
+    }
+  ],
+  "note": "First rule tried (precision>=0.80, recall>=0.60) was a no-op because val NON_RECYCLABLE precision is already 0.93 at no threshold; the stricter 0.97/0.80 rule was chosen AFTER viewing the validation table (never the test set)."
+}

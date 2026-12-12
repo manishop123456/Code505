@@ -18,10 +18,10 @@ def main():
     a = ap.parse_args()
     rows = read_csv(Path(a.splits) / "test.csv")
     if a.subset: rows = rows[:: max(1, len(rows) // a.subset)]
-    m = torch.jit.load(a.model).eval(); ys, ps = [], []
+    m = torch.jit.load(a.model).eval(); ys, ps, PR = [], [], []
     with torch.no_grad():
         for x, y in DataLoader(ImgDS(rows, a.root), 64, num_workers=4):
-            ps += m(x).argmax(1).tolist(); ys += y.tolist()
+            o = m(x); PR.append(torch.softmax(o, 1).numpy()); ps += o.argmax(1).tolist(); ys += y.tolist()
     ys, ps = np.array(ys), np.array(ps); L = list(range(len(CLASSES)))
     p, r, f, s = precision_recall_fscore_support(ys, ps, labels=L, zero_division=0)
     cm = confusion_matrix(ys, ps, labels=L); acc = (ys == ps).mean()
@@ -37,6 +37,26 @@ def main():
     md += ["", f"Macro-F1: {f.mean():.3f}  |  Overall accuracy: {acc:.3f} (secondary: classes are imbalanced)", "",
            "Confusion matrix (rows=true, cols=predicted):", "", "| | " + " | ".join(CLASSES) + " |", "|---|---|---|---|"]
     md += [f"| {CLASSES[i]} | " + " | ".join(map(str, cm[i])) + " |" for i in L]
+    # --- second row: the deployed clarification rule (global confidence + tuned NON_RECYCLABLE threshold) ---
+    import os, types   # same values the backend uses (no import of the backend package: it needs python-dotenv)
+    bcfg = types.SimpleNamespace(CONF_THRESHOLD=float(os.getenv("CONFIDENCE_THRESHOLD", "0.6")),
+                                 NONREC_THRESHOLD=float(os.getenv("NONREC_THRESHOLD", json.loads((ROOT / "backend/config/thresholds.json").read_text())["NON_RECYCLABLE"])))
+    PR = np.concatenate(PR); conf = PR.max(1); N = CLASSES.index("NON_RECYCLABLE")
+    clar = (conf < bcfg.CONF_THRESHOLD) | ((ps == N) & (PR[:, N] < bcfg.NONREC_THRESHOLD))
+    ok = ~clar
+    if ok.sum():
+        p2, r2, f2, s2 = precision_recall_fscore_support(ys[ok], ps[ok], labels=L, zero_division=0)
+        cm2 = confusion_matrix(ys[ok], ps[ok], labels=L)
+        md += ["", "## With clarification thresholds (deployed rule)", "",
+               f"Rule: send to clarification if top confidence < {bcfg.CONF_THRESHOLD} OR (predicted NON_RECYCLABLE and its probability < {bcfg.NONREC_THRESHOLD}). "
+               "The NON_RECYCLABLE threshold was tuned on the VALIDATION split only (`model/tune_threshold.py`); the test split was evaluated once with it.", "",
+               f"Auto-classified: {int(ok.sum())} of {len(ys)} ({ok.mean():.1%}); sent to clarification: {int(clar.sum())} ({clar.mean():.1%}). "
+               "Metrics below are on the auto-classified items only (clarified items are excluded, so they are not directly comparable to the table above).", "",
+               "| Class | Precision | Recall | F1 | Support (auto-classified) | True items sent to clarification |", "|---|---|---|---|---|---|"]
+        md += [f"| {CLASSES[i]} | {p2[i]:.3f} | {r2[i]:.3f} | {f2[i]:.3f} | {int(s2[i])} | {int(((ys == i) & clar).sum())} |" for i in L]
+        md += ["", f"Macro-F1 (auto-classified): {f2.mean():.3f}  |  Accuracy (auto-classified): {(ys[ok] == ps[ok]).mean():.3f}", "",
+               "Confusion matrix, auto-classified only (rows=true, cols=predicted):", "", "| | " + " | ".join(CLASSES) + " |", "|---|---|---|---|"]
+        md += [f"| {CLASSES[i]} | " + " | ".join(map(str, cm2[i])) + " |" for i in L]
     md += ["", "![cm](confusion_matrix.png)", "",
            "Note: dataset has no fine-grained classes, so metrics are reported at the 3-category level only."]
     (docs / "eval.md").write_text("\n".join(md)); print("\n".join(md))

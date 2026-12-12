@@ -14,4 +14,8 @@ DB_PATH = Path(os.getenv("DB_PATH", BACKEND / "metrics.db"))
 LLM_PROVIDER = os.getenv("LLM_PROVIDER", "gemini")  # gemini | offline
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
 GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+import json as _json
+_TH = BACKEND / "config/thresholds.json"
+# Extra threshold for NON_RECYCLABLE (tuned on the validation split only, see model/tune_threshold.py). Env overrides the file.
+NONREC_THRESHOLD = float(os.getenv("NONREC_THRESHOLD", _json.loads(_TH.read_text())["NON_RECYCLABLE"] if _TH.exists() else 0.0))
 CLASSES = ["ORGANIC", "RECYCLABLE", "NON_RECYCLABLE"]
