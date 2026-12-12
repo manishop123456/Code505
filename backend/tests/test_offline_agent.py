@@ -248,3 +248,52 @@ def test_health_flags_and_metrics_contract_aliases():
 def test_predict_has_gemini_only_fields_as_null():
     p = client.post("/predict", files={"file": ("a.png", _png(), "image/png")}).json()
     assert p["item_name"] is None and p["reuse_idea"] is None
+
+
+# ---- B4: /explain (Grad-CAM) ----
+def test_explain_png_for_real_model_or_clean_error():
+    from app import main
+    p = client.post("/predict", files={"file": ("a.png", _png(), "image/png")}).json()
+    r = client.get(f"/explain/{p['scan_id']}")
+    if main.gradcam is not None and main.gradcam.enabled:
+        assert client.get("/health").json()["explain_enabled"] is True
+        assert r.status_code == 200 and r.headers["content-type"] == "image/png" and r.content[:8] == b"\x89PNG\r\n\x1a\n"
+        from PIL import Image; import io
+        assert Image.open(io.BytesIO(r.content)).size == (448, 448)
+        assert client.get("/explain/doesnotexist").status_code == 404
+    else:
+        assert client.get("/health").json()["explain_enabled"] is False and r.status_code == 503 and "detail" in r.json()
+
+
+def test_explain_disabled_path_returns_json_error(monkeypatch):
+    from app import main
+    monkeypatch.setattr(main, "gradcam", None)
+    r = client.get("/explain/anything")
+    assert r.status_code == 503 and "detail" in r.json() and client.get("/health").json()["explain_enabled"] is False
+
+
+# ---- B5: Gemini extras (no network: fake provider) ----
+def test_parse_describe_tolerates_fences_and_junk():
+    assert agent.parse_describe('```json\n{"item_name": "pet bottle", "reuse_idea": "Reuse as a planter."}\n```') == {"item_name": "pet bottle", "reuse_idea": "Reuse as a planter."}
+    assert agent.parse_describe("not json") == {"item_name": None, "reuse_idea": None}
+    assert len(agent.parse_describe('{"item_name": "' + "x" * 200 + '"}')["item_name"]) == 60
+
+
+def test_predict_includes_gemini_extras_without_changing_category(monkeypatch):
+    from app import main
+    base = client.post("/predict", files={"file": ("a.png", _png(), "image/png")}).json()
+    monkeypatch.setattr(main.provider, "describe", lambda b, c: {"item_name": "banana peel", "reuse_idea": "Compost it."}, raising=False)
+    p = client.post("/predict", files={"file": ("a.png", _png(), "image/png")}).json()
+    assert p["item_name"] == "banana peel" and p["reuse_idea"] == "Compost it." and p["category"] == base["category"]
+
+
+def test_gemini_describe_failure_is_swallowed():
+    g = agent.GeminiProvider.__new__(agent.GeminiProvider)
+    g.client = type("C", (), {"models": type("M", (), {"generate_content": staticmethod(lambda **k: (_ for _ in ()).throw(RuntimeError("boom")))})()})()
+    assert g.describe(b"x", "ORGANIC") == {"item_name": None, "reuse_idea": None}
+
+
+def test_phrase_falls_back_to_template_on_error():
+    g = agent.GeminiProvider.__new__(agent.GeminiProvider)
+    g.client = type("C", (), {"models": type("M", (), {"generate_content": staticmethod(lambda **k: (_ for _ in ()).throw(RuntimeError("boom")))})()})()
+    assert g.phrase("hello", "hi") == "hello" and g.phrase("hello", "en", False) == "hello"

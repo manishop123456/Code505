@@ -18,7 +18,7 @@ Features that need Gemini or Grad-CAM are **absent / null / flag-false** when un
   "item_name": null, "reuse_idea": null, "rules": { "...rule lookup result, see /rules?item=..." } }
 ```
 - `needs_clarification` is true if confidence < `confidence_threshold`, or the prediction is NON_RECYCLABLE with probability < `nonrec_threshold`. Then `rules` is null; open the clarification dialogue via /chat.
-- `item_name` / `reuse_idea` are strings only when Gemini is enabled (otherwise null).
+- `item_name` / `reuse_idea` are strings only when Gemini is enabled and answered (otherwise null; also null if the Gemini call fails). The classifier's `category` is always final: Gemini only names the item and offers one short reduce/reuse **suggestion** (label it as a suggestion in the UI; null for batteries, medicines, chemicals, electronics, sanitary and sharp items). The Gemini call was unit-tested with fakes only; it has **not** been run against the live API (no key in this environment).
 - 400 `{detail}` if the file is not a readable image. Scans are kept in memory (last 200; images last 50).
 
 ## POST /chat
@@ -48,7 +48,9 @@ Response: `{ "ok": true, "feedback_count": 7 }`. The original image (re-encoded 
 400 for a bad category; 404 if the scan expired from the in-memory cache (only the last 50 images are kept). These images are **not used for training automatically**.
 
 ## GET /explain/{scan_id}   (Grad-CAM heatmap)
-See the section at the end of this file once enabled; until then `/health.explain_enabled` is false and the endpoint returns 4xx JSON `{ "detail": "..." }`.
+Returns `image/png` (448x448): the photo's centre crop (the part the model sees) with a Grad-CAM heatmap (red = regions that most raised the predicted class's score) blended over it. Computed on demand for the predicted class, last conv block of MobileNetV3.
+Errors are JSON `{ "detail": "..." }`: 503 when `/health.explain_enabled` is false (dummy model or Grad-CAM could not load), 404 unknown/expired `scan_id`, 500 if the heatmap fails. Clients should hide the feature when `explain_enabled` is false.
+Weights: `model/exported/best.pt` if present, otherwise the state dict inside the served TorchScript file (identical weights).
 
 ## GET /metrics
 ```json

@@ -1,15 +1,16 @@
 import io, uuid
 from PIL import Image
 from collections import OrderedDict
-from fastapi import FastAPI, File, UploadFile, HTTPException
+from fastapi import FastAPI, File, UploadFile, HTTPException, Response
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
-from . import agent, clarify, config, metrics, rules
+from . import agent, clarify, config, explain, metrics, rules
 from .classifier import Classifier
 
 app = FastAPI(title="Waste Sorting & Circular Economy Agent")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 clf = Classifier()
+gradcam = explain.GradCam() if not clf.is_dummy else None  # heatmaps only make sense for the real model
 provider = agent.get_provider()
 IMAGES: "OrderedDict[str, bytes]" = OrderedDict()  # scan_id -> original image bytes (bounded) for /feedback and /explain
 SCANS: "OrderedDict[str, dict]" = OrderedDict()   # scan_id -> prediction (prototype in-memory store)
@@ -22,7 +23,7 @@ STARTER_CHIPS = ["Where does a greasy pizza box go?", "How do I dispose of a bat
 def health():
     return {"ok": True, "model": clf.name, "is_dummy_model": clf.is_dummy, "llm_provider": provider.name,
             "confidence_threshold": config.CONF_THRESHOLD, "nonrec_threshold": config.NONREC_THRESHOLD,
-            "gemini_enabled": provider.name == "gemini", "explain_enabled": False}
+            "gemini_enabled": provider.name == "gemini", "explain_enabled": bool(gradcam and gradcam.enabled)}
 
 
 @app.post("/predict")
@@ -37,7 +38,7 @@ async def predict(file: UploadFile = File(...)):
     IMAGES[res["scan_id"]] = data
     while len(IMAGES) > config.IMAGE_CACHE_MAX: IMAGES.popitem(last=False)
     while len(SCANS) > 200: SCANS.popitem(last=False)
-    res.setdefault("item_name", None); res.setdefault("reuse_idea", None)  # filled by Gemini only (B5)
+    res.update(provider.describe(data, res["category"]))  # item_name / reuse_idea: Gemini only, else null; never changes the category
     res["rules"] = rules.get_disposal_rules(res["category"]) if not res["needs_clarification"] else None
     return res
 
@@ -110,6 +111,18 @@ def feedback(body: FeedbackIn):
     Image.open(io.BytesIO(data)).convert("RGB").save(path, "JPEG", quality=92)  # re-encoded: drops EXIF (e.g. GPS)
     n = metrics.add_feedback(body.scan_id, scan["category"], cat, str(path))
     return {"ok": True, "feedback_count": n}
+
+
+@app.get("/explain/{scan_id}")
+def explain_scan(scan_id: str):
+    if gradcam is None or not gradcam.enabled:
+        raise HTTPException(503, "Explanations are unavailable (dummy model or Grad-CAM could not load).")
+    data = IMAGES.get(scan_id)
+    if data is None: raise HTTPException(404, "Unknown or expired scan_id; scan the item again.")
+    try:
+        return Response(content=gradcam.overlay_png(data), media_type="image/png")
+    except Exception:
+        raise HTTPException(500, "Could not build the heatmap for this image.")
 
 
 @app.get("/rules")

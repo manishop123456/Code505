@@ -51,6 +51,19 @@ class GeminiProvider:
         from google import genai
         self.genai, self.client = genai, genai.Client(api_key=config.GEMINI_API_KEY)
 
+    def describe(self, image_bytes, category):
+        """Name the item and suggest a reuse idea from the photo. The classifier's category is never changed by this."""
+        try:
+            import io
+            from PIL import Image
+            from google.genai import types
+            mime = Image.MIME.get(Image.open(io.BytesIO(image_bytes)).format, "image/jpeg")
+            r = self.client.models.generate_content(model=config.GEMINI_MODEL, contents=[
+                types.Part.from_bytes(data=image_bytes, mime_type=mime), DESCRIBE_PROMPT.format(cat=category)])
+            return parse_describe(r.text or "")
+        except Exception:
+            return {"item_name": None, "reuse_idea": None}
+
     def phrase(self, text, lang="en", resolved=False):
         """Re-word a rule-derived reply in the user's language; facts, bins and steps must not change. Falls back to the template."""
         if lang == "en" and not resolved: return text
@@ -87,11 +100,32 @@ class GeminiProvider:
         return "Sorry, I got stuck. Please rephrase.", used
 
 
+DESCRIBE_PROMPT = ("Look at this waste item photo. The category {cat} was decided by a separate classifier and is FINAL; do not change or question it. "
+    "Reply with ONLY compact JSON: {{\"item_name\": <2-5 word common name of the item, lowercase, or null if unclear>, "
+    "\"reuse_idea\": <one short sentence suggesting a way to reduce or reuse this item, or null>}}. "
+    "Use null for reuse_idea if the item is a battery, medicine, chemical, electronic, sanitary or sharp item. Do not invent facts about rules or bins.")
+
+
+def parse_describe(text):
+    """Tolerant parse of the model's JSON reply -> {"item_name", "reuse_idea"} with safe lengths (or Nones)."""
+    try:
+        s = text.strip()
+        if s.startswith("```"): s = s.strip("`").removeprefix("json").strip()
+        d = json.loads(s[s.index("{"): s.rindex("}") + 1])
+    except Exception:
+        return {"item_name": None, "reuse_idea": None}
+    clean = lambda v, n: (v.strip()[:n] or None) if isinstance(v, str) else None
+    return {"item_name": clean(d.get("item_name"), 60), "reuse_idea": clean(d.get("reuse_idea"), 200)}
+
+
 class OfflineProvider:
     """No-LLM fallback so the demo works without an API key. Keyword routing over the same tools."""
     name = "offline"
     def phrase(self, text, lang="en", resolved=False):
         return text  # offline replies are English only
+
+    def describe(self, image_bytes, category):
+        return {"item_name": None, "reuse_idea": None}  # needs Gemini
 
     def run(self, history, message, scan, tools: Tools, max_steps=5, lang="en"):
         m, used = message.lower(), []
