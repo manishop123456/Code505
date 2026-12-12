@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { AnimatedNumber } from '../../components/AnimatedNumber';
 
@@ -19,6 +19,19 @@ export const DoomsdayClock: React.FC<DoomsdayClockProps> = ({
   onOpenImpact,
 }) => {
   const clampedRate = Math.max(0, Math.min(1, diversionRate));
+  // Pulse once when the diversion rate rises (the clock moved back).
+  const prevRate = useRef(clampedRate);
+  const [pulse, setPulse] = useState(false);
+  useEffect(() => {
+    if (clampedRate > prevRate.current + 1e-6) {
+      setPulse(true);
+      const id = window.setTimeout(() => setPulse(false), 1600);
+      prevRate.current = clampedRate;
+      return () => window.clearTimeout(id);
+    }
+    prevRate.current = clampedRate;
+  }, [clampedRate]);
+  const pulseCls = pulse ? ' ring-2 ring-[#6FBF73]/70 shadow-[0_0_32px_rgba(111,191,115,0.35)]' : '';
   // Formula: minutesToMidnight = 2 + (13 * diversion_rate), range 2–15 minutes
   const minutesToMidnight = 2 + 13 * clampedRate;
   const minutesOnDial = 60 - minutesToMidnight;
@@ -81,7 +94,7 @@ export const DoomsdayClock: React.FC<DoomsdayClockProps> = ({
               }
             : undefined
         }
-        className={`rounded-2xl border border-white/10 bg-gradient-to-br from-[#0F1215] to-[#080A0C] p-5 flex flex-col justify-between gap-4 h-full ${
+        className={`rounded-2xl border border-white/10 bg-gradient-to-br from-[#0F1215] to-[#080A0C] p-5 flex flex-col justify-between gap-4 h-full transition-shadow duration-500${pulseCls} ${
           onOpenImpact ? 'cursor-pointer hover:border-white/20 transition-colors' : ''
         }`}
       >
@@ -187,7 +200,7 @@ export const DoomsdayClock: React.FC<DoomsdayClockProps> = ({
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
-      className="rounded-2xl border border-white/10 bg-gradient-to-b from-[#0E1113] to-[#080A0C] p-6 lg:p-8 flex flex-col justify-between gap-6 h-full"
+      className={`rounded-2xl border border-white/10 bg-gradient-to-b from-[#0E1113] to-[#080A0C] p-6 lg:p-8 flex flex-col justify-between gap-6 h-full transition-shadow duration-500${pulseCls}`}
     >
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-1">

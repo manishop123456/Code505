@@ -171,9 +171,9 @@ export const OverviewScreen: React.FC<OverviewScreenProps> = ({
         >
           <div className="space-y-2.5">
             <div className="flex flex-wrap items-center gap-x-2 text-xs text-[#8FA895]">
-              <span>SURVIVAL STATION</span>
-              <span aria-hidden="true">·</span>
               <span>RECHAKRA AI</span>
+              <span aria-hidden="true">·</span>
+              <span>CODE505 · DOOMSDAY PROTOCOL</span>
             </div>
             <h1
               className="text-2xl sm:text-3xl lg:text-4xl font-semibold tracking-tight text-white leading-[1.12]"

@@ -1052,6 +1052,11 @@ export const SmartScanScreen: React.FC<SmartScanScreenProps> = ({
                   )}
                 </motion.button>
 
+                {isLogged && (
+                  <p className="font-mono text-[11px] tracking-[0.18em] text-[#6FBF73] text-center" role="status">
+                    [STATUS: CONTAINED]
+                  </p>
+                )}
                 <p className="text-[11px] text-zinc-500 text-center">
                   Analysing a photo does not count as disposal until you tap Confirm & Log.
                 </p>

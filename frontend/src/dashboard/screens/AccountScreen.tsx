@@ -68,7 +68,7 @@ export const AccountScreen: React.FC<AccountScreenProps> = ({
           <p className="text-3xl font-semibold text-white tracking-tight">
             {activeRank}
           </p>
-          <p className="text-xs text-zinc-400">Survival Station tier</p>
+          <p className="text-xs text-zinc-400">ReChakra rank</p>
         </div>
 
         <div className="rounded-2xl border border-white/10 bg-[#0B0D10] p-6 space-y-1.5">

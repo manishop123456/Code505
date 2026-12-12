@@ -128,10 +128,10 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
               type="button"
               onClick={onReturnToLanding}
               className="flex-1 min-w-0 text-left group cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6FBF73]/60 rounded-lg"
-              title="Return to Survival Station"
+              title="Return to ReChakra AI home"
             >
               <p className="text-[11px] font-medium tracking-[0.18em] text-[#8FA895] group-hover:text-[#6FBF73] transition-colors">
-                SURVIVAL STATION
+                CODE505 · DOOMSDAY PROTOCOL
               </p>
               <div className="flex items-center gap-2 mt-1">
                 <span className="text-lg font-semibold tracking-tight text-white truncate">
@@ -139,7 +139,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                 </span>
               </div>
               <p className="text-[11px] text-zinc-500 mt-1 tracking-wide">
-                STAY UNSTOPPABLE.
+                TEAM DOCTOR DOOM (TEAM11)
               </p>
             </button>
 
@@ -195,8 +195,8 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
               Return to Home
             </button>
             <div className="space-y-0.5 text-[11px] tracking-wider text-zinc-400">
-              <p className="text-white font-medium">DOCTOR DOOM · TEAM11</p>
-              <p className="text-zinc-500">TRIGON 2.0 · CODE505</p>
+              <p className="text-white font-medium">Team Doctor Doom (TEAM11)</p>
+              <p className="text-zinc-500">Code505 · Doomsday Protocol</p>
             </div>
           </div>
         </aside>
@@ -212,7 +212,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
             <button
               type="button"
               onClick={onReturnToLanding}
-              aria-label="Return to Survival Station"
+              aria-label="Return to ReChakra AI home"
               className="w-9 h-9 rounded-lg border border-white/10 flex items-center justify-center text-zinc-300 hover:text-white shrink-0"
             >
               <ArrowLeft className="w-4 h-4" />
@@ -222,7 +222,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                 {activeMeta.label}
               </p>
               <p className="text-[10px] tracking-[0.14em] text-[#8FA895] truncate">
-                SURVIVAL STATION
+                CODE505 · DOOMSDAY PROTOCOL
               </p>
             </div>
           </div>
@@ -313,7 +313,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
                 onClick={onReturnToLanding}
                 className="hover:text-white transition-colors cursor-pointer"
               >
-                Survival Station
+                Doomsday Protocol
               </button>
               <span aria-hidden="true">/</span>
               <button
@@ -493,7 +493,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
               <div className="flex items-center justify-between mb-4">
                 <div>
                   <p className="text-[10px] tracking-[0.18em] text-[#8FA895]">
-                    SURVIVAL STATION · STAY UNSTOPPABLE.
+                    CODE505 · DOOMSDAY PROTOCOL
                   </p>
                   <p className="text-base font-semibold text-white">
                     RECHAKRA AI
@@ -539,8 +539,8 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
 
               <div className="mt-5 pt-4 border-t border-white/10 flex items-center justify-between gap-3">
                 <div className="text-[11px] text-zinc-400">
-                  <p className="text-white font-medium">DOCTOR DOOM · TEAM11</p>
-                  <p className="text-zinc-500">TRIGON 2.0 · CODE505</p>
+                  <p className="text-white font-medium">Team Doctor Doom (TEAM11)</p>
+                  <p className="text-zinc-500">Code505 · Doomsday Protocol</p>
                 </div>
                 <button
                   type="button"

@@ -23,7 +23,7 @@ export const ModelIntelligenceScreen: React.FC = () => {
         <div className="flex flex-wrap items-center gap-x-2 text-xs text-[#8FA895]">
           <span>ABOUT & MODEL CARD</span>
           <span aria-hidden="true">·</span>
-          <span>SURVIVAL STATION · CODE505</span>
+          <span>RECHAKRA AI · CODE505 · DOOMSDAY PROTOCOL</span>
         </div>
         <h1
           className="text-2xl sm:text-3xl font-semibold tracking-tight text-white"
@@ -280,11 +280,11 @@ export const ModelIntelligenceScreen: React.FC = () => {
             TEAM & MISSION
           </p>
           <h2 className="text-xl font-semibold text-white tracking-tight">
-            DOCTOR DOOM · TEAM11
+            Team Doctor Doom (TEAM11)
           </h2>
           <p className="text-xs sm:text-sm text-zinc-400 max-w-2xl leading-relaxed">
             Built for TRIGON 2.0 (Problem Code505 — Environment, Agriculture &
-            Resource Management). Survival Station · ReChakra AI focuses on honest
+            Resource Management). ReChakra AI focuses on honest
             waste-sorting computer vision, human-in-the-loop clarification, and
             transparent local disposal guidance without fabricated metrics or
             invented municipal claims.

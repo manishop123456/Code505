@@ -17,7 +17,7 @@ const ENHANCED_FAQ: FaqEntry[] = [
     question: 'What is Code505?',
     category: 'Platform',
     answer:
-      'Code505 is the TRIGON 2.0 Doomsday Data Hackathon 2026 problem statement in Environment, Agriculture and Resource Management: building a Waste Sorting & Circular Economy Agent. Team Doctor Doom (TEAM11) built Survival Station and ReChakra AI to answer this challenge.',
+      'Code505 is the TRIGON 2.0 Doomsday Data Hackathon 2026 problem statement in Environment, Agriculture and Resource Management: building a Waste Sorting & Circular Economy Agent. Team Doctor Doom (TEAM11) built ReChakra AI to answer this challenge.',
   },
   ...FAQ_ITEMS.map((item, idx) => ({
     ...item,
