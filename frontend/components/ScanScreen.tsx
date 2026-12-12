@@ -1,10 +1,14 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- local blob previews, next/image does not apply */
 import { useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import CameraModal from "./CameraModal";
+import type { OrbMode } from "./OrbScene";
 import { logItem, predict, shrinkImage } from "@/lib/api";
 import { CAT } from "@/lib/theme";
 import type { Scan } from "@/lib/types";
+
+const OrbStage = dynamic(() => import("./OrbStage"), { ssr: false, loading: () => <div className="h-full w-full" /> });
 
 const HIDE_BADGE = process.env.NEXT_PUBLIC_HIDE_DEMO_BADGE === "true";
 
@@ -65,6 +69,8 @@ export default function ScanScreen({ scan, setScan, notify, onAsk }: Props) {
   const clarify = !!r?.needs_clarification;
   const accent = r && !clarify ? CAT[r.category] : null;
   const logged = r && loggedId === r.scan_id;
+  const orbMode: OrbMode = busy ? "loading" : r ? (clarify ? "clarify" : "result") : "idle";
+  const orbColor = accent?.color ?? "#d9dedb";
 
   return (
     <div className="space-y-5">
@@ -72,6 +78,25 @@ export default function ScanScreen({ scan, setScan, notify, onAsk }: Props) {
         <h1 className="text-2xl font-semibold tracking-tight">Scan an item</h1>
         <p className="mt-1 text-sm text-muted">Take a photo or upload one. We’ll sort it and show the Mumbai disposal steps.</p>
       </header>
+
+      <section className="relative -mx-4 md:mx-0" aria-label="Scan status">
+        <div className="h-64 md:h-80"><OrbStage mode={orbMode} color={orbColor} /></div>
+        <div className="pointer-events-none -mt-10 text-center" aria-live="polite">
+          {orbMode === "result" && accent && r && (
+            <div key={r.scan_id} className="fade-up">
+              <p className="serif text-5xl font-medium italic" style={{ color: accent.color }}>{accent.label}</p>
+              <p className="mt-1 text-xs uppercase tracking-[0.2em] text-muted">Confidence {Math.round(r.confidence * 100)}%</p>
+            </div>
+          )}
+          {orbMode === "clarify" && r && (
+            <div key={r.scan_id} className="fade-up">
+              <p className="serif text-5xl font-medium italic">Not sure yet</p>
+              <p className="mt-1 text-xs uppercase tracking-[0.2em] text-muted">Confidence {Math.round(r.confidence * 100)}%</p>
+            </div>
+          )}
+          {orbMode === "loading" && <p className="text-xs uppercase tracking-[0.2em] text-muted">Analysing photo…</p>}
+        </div>
+      </section>
 
       <input ref={takeRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) handle(f); e.target.value = ""; }} />
       <input ref={uploadRef} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) handle(f); e.target.value = ""; }} />
@@ -116,12 +141,12 @@ export default function ScanScreen({ scan, setScan, notify, onAsk }: Props) {
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="text-xs uppercase tracking-wider text-muted">Category</p>
-                <p className="text-3xl font-semibold" style={{ color: accent.color }}>{accent.label}</p>
+                <p className="text-xl font-semibold" style={{ color: accent.color }}>{accent.label}</p>
                 {r.fine_class && <p className="mt-1 text-sm">Item type: {r.fine_class}</p>}
               </div>
               <div className="text-right">
                 <p className="text-xs uppercase tracking-wider text-muted">Confidence</p>
-                <p className="text-3xl font-semibold">{Math.round(r.confidence * 100)}%</p>
+                <p className="text-xl font-semibold">{Math.round(r.confidence * 100)}%</p>
               </div>
             </div>
             {r.is_dummy_model && !HIDE_BADGE && (

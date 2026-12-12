@@ -17,6 +17,7 @@
   --color-foreground: var(--foreground);
   --color-muted: var(--muted);
   --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-serif: var(--font-serif), Georgia, serif;
 }
 
 body {
@@ -26,6 +27,9 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
+.serif { font-family: var(--font-serif), Georgia, serif; }
+@keyframes fade-up { from { opacity: 0; transform: translateY(6px) } to { opacity: 1; transform: none } }
+.fade-up { animation: fade-up .6s ease-out both; }
 @keyframes shimmer { 0% { opacity: .45 } 50% { opacity: .9 } 100% { opacity: .45 } }
 .skeleton { background: var(--surface-2); border-radius: 12px; animation: shimmer 1.4s ease-in-out infinite; }
 @keyframes bounce-dot { 0%,80%,100% { transform: translateY(0); opacity:.4 } 40% { transform: translateY(-4px); opacity:1 } }
