@@ -34,6 +34,9 @@ body {
 @keyframes shimmer { 0% { opacity: .45 } 50% { opacity: .9 } 100% { opacity: .45 } }
 .eyebrow { font-size: 11px; letter-spacing: .22em; text-transform: uppercase; color: var(--muted); }
 em.hl { font-style: italic; font-family: var(--font-serif), Georgia, serif; font-weight: 500; }
+@keyframes orbit { to { transform: rotate(360deg) } }
+.orbit { animation: orbit 30s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .orbit { animation: none } }
 .skeleton { background: var(--surface-2); border-radius: 12px; animation: shimmer 1.4s ease-in-out infinite; }
 @keyframes bounce-dot { 0%,80%,100% { transform: translateY(0); opacity:.4 } 40% { transform: translateY(-4px); opacity:1 } }
 .dot { width: 6px; height: 6px; border-radius: 9999px; background: var(--muted); animation: bounce-dot 1.2s infinite; }

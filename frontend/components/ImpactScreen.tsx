@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 import { getMetrics } from "@/lib/api";
+import PinnedImpact from "./PinnedImpact";
 import { CAT, CATEGORIES, NEUTRAL } from "@/lib/theme";
 import type { Metrics } from "@/lib/types";
 
@@ -35,7 +36,6 @@ export default function ImpactScreen({ notify, onScan }: { notify: (k: "ok" | "e
     );
   }
 
-  const pct = Math.round(m.diversion_rate * 100);
   const chart = CATEGORIES.map((c) => ({ name: CAT[c].label, value: m.totals[c], color: CAT[c].color }));
 
   return (
@@ -56,11 +56,7 @@ export default function ImpactScreen({ notify, onScan }: { notify: (k: "ok" | "e
         </div>
       ) : (
         <>
-          <section className="rounded-3xl border border-border bg-surface p-6">
-            <p className="eyebrow">Diversion rate</p>
-            <p className="serif text-8xl font-medium italic leading-none text-[#6FBF73]">{pct}%</p>
-            <p className="mt-2 text-sm text-muted">Share of your logged items that were organic or recyclable instead of going to the non-recyclable bin.</p>
-          </section>
+          <PinnedImpact m={m} />
 
           <section className="grid grid-cols-3 gap-3">
             {CATEGORIES.map((c) => (
