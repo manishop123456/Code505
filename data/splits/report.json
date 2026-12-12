@@ -1,0 +1,30 @@
+{
+  "dropped_undecodable": [],
+  "dropped_conflict": [
+    "DATASET/TRAIN/O/O_8873.jpg",
+    "DATASET/TRAIN/R/R_799.jpg"
+  ],
+  "dropped_train_copy_of_test_dup": 285,
+  "dropped_within_set_dup": 40,
+  "dropped_trash_dup_of_dataset": 0,
+  "dropped_trash_dup_within": 0,
+  "counts": {
+    "train": {
+      "ORGANIC": 10412,
+      "RECYCLABLE": 8490,
+      "NON_RECYCLABLE": 488
+    },
+    "val": {
+      "ORGANIC": 1837,
+      "RECYCLABLE": 1498,
+      "NON_RECYCLABLE": 105
+    },
+    "test": {
+      "ORGANIC": 1401,
+      "RECYCLABLE": 1112,
+      "NON_RECYCLABLE": 104
+    }
+  },
+  "dropped_conflict_n": 2,
+  "dropped_undecodable_n": 0
+}
