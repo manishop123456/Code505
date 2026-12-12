@@ -1,6 +1,14 @@
-# Waste Sorting & Circular Economy Agent
+# ReChakra AI · Waste Sorting & Circular Economy Agent
 
-**Team Doctor Doom (TEAM11)** · Problem statement Code505 · Environment, Agriculture and Resource Management
+**Code505 · Doomsday Protocol · Team Doctor Doom (TEAM11)** · Environment, Agriculture and Resource Management
+
+![Landing hero](docs/screenshots/landing-01-hero-1440.png)
+
+| Landing: protocol | Scan | Assistant asks | Impact clock |
+|---|---|---|---|
+| ![](docs/screenshots/landing-03-protocol-1440.png) | ![](docs/screenshots/app-scan-sample-1440.png) | ![](docs/screenshots/app-assistant-chips-1440.png) | ![](docs/screenshots/app-impact-1440.png) |
+
+More (every landing section and app screen, 1440 px and 390 px): [docs/screenshots/](docs/screenshots/). Demo-day runbook: [docs/demo_day.md](docs/demo_day.md).
 
 ## In one paragraph
 Mumbai households are asked to segregate waste at source, but most people don't know which bin a greasy pizza box or a chips packet belongs in, and mixed waste contaminates recyclables.
@@ -14,7 +22,7 @@ cd backend && py -m venv --system-site-packages .venv && .venv\Scripts\pip insta
 powershell -ExecutionPolicy Bypass -File scripts\start_backend.ps1                                        # starts the API, prints the phone URL
 backend\.venv\Scripts\python scripts\demo_check.py                                                      # 5-minute pre-demo check: PASS/FAIL per endpoint
 ```
-API docs for judges: `http://localhost:8000/docs`. Frontend, Docker and hosting options: see "How to run" below and [docs/deploy.md](docs/deploy.md).
+Then the frontend (second terminal): `cd frontend && npm install && npm run dev` and open http://localhost:3000. API docs for judges: `http://localhost:8000/docs`. Docker and hosting options: see "How to run" below and [docs/deploy.md](docs/deploy.md).
 
 ## Problem
 Contamination in municipal waste lowers recycling efficiency. Mumbai households must segregate waste at source under the
@@ -30,7 +38,7 @@ knowledge base, and (3) tracks diversion metrics.
 ## Architecture
 ```mermaid
 flowchart LR
-  U[Phone / laptop browser] --> F[Next.js frontend<br/>Scan · Assistant · Impact]
+  U[Phone / laptop browser] --> F[Vite + React frontend<br/>Landing · Scan · Assistant · Impact]
   F -->|X-Device-Id header| B[FastAPI backend<br/>rate limits · upload checks · JSON logs]
   F -->|POST /predict · /chat · /log · /feedback<br/>GET /metrics · /me · /history · /explain| B
   B --> C[Classifier<br/>TorchScript MobileNetV3 + Grad-CAM]
@@ -126,6 +134,9 @@ Replace them with cited values before presenting CO2 as anything but an illustra
 - **Explainability**: `GET /explain/{scan_id}` returns a Grad-CAM heatmap of what the model looked at.
 - **Optional Gemini extras** (item name, a reuse suggestion, Hindi/Marathi replies). Smoke-tested live on 2026-12-13 with 4 calls (English, Hindi, Marathi chat, photo naming): see [docs/gemini_check.md](docs/gemini_check.md). Everything else works with no key, and a Gemini outage falls back to the offline assistant.
 
+- **Frontend** (Vite + React + TypeScript + Tailwind, three.js landing): a Doomsday Protocol landing page (boot screen, 3D Earth with an orbiting waste ring that sorts itself into three streams on scroll, live clock and stats), and the app (scan, assistant, impact, history, Mumbai guide, model card). Extras: downloadable impact card (PNG), installable PWA with an offline shell, presenter mode, Space = scan / Esc = close, first-visit tour. Everything shown comes from the backend; nothing is mocked.
+- **Demo samples** in the scan screen are six real photos from our **held-out test split** (prototype use): 2 organic, 2 recyclable, 1 non-recyclable (the trash class) and one that triggers clarification. Each shows the dataset's own label as "Expected" next to the model's answer; the clarification sample's dataset label looks noisy (a blue curtain labelled recyclable), which is why the model is unsure. They were picked to show one clear case per class, not drawn at random.
+
 Full endpoint reference: [docs/api.md](docs/api.md). Notes for the frontend: [docs/frontend_handoff.md](docs/frontend_handoff.md).
 
 ## Rules knowledge base - caveats
@@ -154,18 +165,17 @@ Put the trained weights at `model/exported/model.torchscript.pt` and restart; `/
 **Frontend**
 ```
 cd frontend
-copy .env.example .env.local     # set NEXT_PUBLIC_API_URL
+copy .env.example .env     # optional: VITE_API_URL (default http://localhost:8000), VITE_SITE_URL (QR code on the landing page)
 npm install
-npm run dev:lan
+npm run dev                # http://localhost:3000   (npm run build for production; npm run lint)
 ```
-**On a phone (same Wi-Fi):** use the laptop's LAN IP, e.g. `NEXT_PUBLIC_API_URL=http://192.168.1.23:8000`, restart the dev server, and open
-`http://192.168.1.23:3000` on the phone. Allow Node/Python through Windows Firewall on private networks if asked.
+**On a phone (same Wi-Fi):** `scripts\start_backend.ps1` prints the laptop's LAN IP and adds it to the backend CORS list. Set `VITE_API_URL=http://<LAN-IP>:8000` and `VITE_SITE_URL=http://<LAN-IP>:3000`, restart `npm run dev`, and open the second URL on the phone. Allow Node/Python through Windows Firewall on private networks if asked. Add `?no3d` to the landing URL for the lightweight version.
 
 **Data + training:** `py model/prepare_splits.py` (needs `DATASET/` and `EXTERNAL/garbage12/`), then train with `model/train_colab.ipynb`
 (or `model/train.py`), then `py model/evaluate.py` to write `docs/eval.md`.
 
 ## Repo layout
-`model/` training, evaluation, notebook · `backend/` FastAPI, agent, rules, metrics · `frontend/` Next.js (TypeScript, Tailwind) · `docs/` eval results, demo script · `config/` class mapping · `data/splits/` split CSVs
+`model/` training, evaluation, notebook · `backend/` FastAPI, agent, rules, metrics · `frontend/` Vite + React (TypeScript, Tailwind, three.js) · `legacy-frontend/` the earlier Next.js prototype (kept, unused) · `docs/` eval results, demo script · `config/` class mapping · `data/splits/` split CSVs
 
 
 ## Limitations (please read)
@@ -181,7 +191,7 @@ npm run dev:lan
 ## Credits and licences
 - **Team Doctor Doom (TEAM11)**, hackathon problem Code505 (Waste Sorting & Circular Economy Agent).
 - **Data** (web-scraped Kaggle datasets, licences not confirmed, prototype use only): "Waste Classification data" by Sashaank Sekar (`techsash`) for ORGANIC / RECYCLABLE, and the `trash` class of "Garbage Classification" (`mostafaabla`) for NON_RECYCLABLE. Links and details are in the Dataset section.
-- **Model:** torchvision MobileNetV3-Large pretrained weights (ImageNet), fine-tuned by us. **Software:** PyTorch, FastAPI, SQLAlchemy, Next.js, react-three-fiber.
+- **Model:** torchvision MobileNetV3-Large pretrained weights (ImageNet), fine-tuned by us. **Software:** PyTorch, FastAPI, SQLAlchemy, React, Vite, three.js / react-three-fiber, GSAP, Lenis.
 - **Rules sources:** Solid Waste Management Rules 2026 (MoEFCC), E-Waste (Management) Rules 2022; see [docs/rules_review.md](docs/rules_review.md).
 - Code in this repository is ours. No hosted third-party assets or brand logos are used.
 
