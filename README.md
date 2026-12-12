@@ -29,18 +29,29 @@ flowchart LR
 - The LLM provider is swappable (`backend/app/agent.py`); without a Gemini key an offline keyword-routing provider is used.
 
 ## Dataset
-- **ORGANIC / RECYCLABLE:** "Waste Classification" image set (folders `O` and `R`), provided for the hackathon.
+- **ORGANIC / RECYCLABLE:** "Waste Classification" image set (folders `O` and `R`), provided for the hackathon. Its file counts (13,966 O + 11,111 R = 25,077)
+  match the Kaggle dataset "Waste Classification data" by Sashaank Sekar (`techsash`), so we believe that is its source: <https://www.kaggle.com/datasets/techsash/waste-classification-data>.
+  Images were scraped from the web by the dataset author. **Licence: not confirmed** (our searches did not surface it; check the licence field on that Kaggle page and paste it here).
   Raw: TRAIN 12,565 O + 9,999 R, TEST 1,401 O + 1,112 R (25,077 images, all `.jpg`, varied sizes). It has **no fine-grained classes**,
   so metrics are reported at the 3-category level only.
 - **NON_RECYCLABLE:** only the `trash` class of the Kaggle "Garbage Classification" (12-class) dataset, added because the provided
   data has no non-recyclable examples. Other classes (batteries, clothes, shoes) are not used for training; hazardous items and e-waste
-  are handled by the rules knowledge base. Source and licence: **TODO - confirm the licence on the Kaggle page and paste it here**.
-  Licence of the provided O/R set: **TODO - confirm**.
+  are handled by the rules knowledge base. Source: <https://www.kaggle.com/datasets/mostafaabla/garbage-classification> (697 `trash` images used). Third-party descriptions say the images were collected by web scraping
+  and from other Kaggle datasets. **Licence: not confirmed** (our searches did not surface it; check the licence field on the Kaggle page and paste it here).
+  Because both datasets are web-scraped with unconfirmed licences, we use them for this hackathon prototype only.
 - **Cleaning** (`model/prepare_splits.py`, fixed seed 42, output in `data/splits/*.csv`):
   `DATASET/DATASET` was an identical copy and is ignored; every image must decode; 285 TRAIN copies of images that also appear in TEST were dropped
   (test leakage), 40 further within-set duplicates were dropped, and 2 images of one conflicting O/R pair were removed (counts from our run on O/R).
   Val = stratified 15% of TRAIN. The trash class is deduplicated against the other data and split 70/15/15.
-- **Final split counts including NON_RECYCLABLE:** _pending - run `model/prepare_splits.py` after adding `EXTERNAL/garbage12/`; see `data/splits/report.json`._
+- **Final split counts** (from `data/splits/report.json`; leakage check found 0 shared hashes or paths between train, val and test):
+
+  | Split | ORGANIC | RECYCLABLE | NON_RECYCLABLE |
+  |---|---|---|---|
+  | train | 10,412 | 8,490 | 488 |
+  | val | 1,837 | 1,498 | 105 |
+  | test | 1,401 | 1,112 | 104 |
+
+  All 697 trash images decoded and none duplicated another image. NON_RECYCLABLE is about 21x smaller than ORGANIC in training, which is why we use a weighted sampler and stronger augmentation for it.
 
 ## Model results
 > **PLACEHOLDER - no real training run yet.** This section is filled only from `docs/eval.md`, which `model/evaluate.py` generates from the
