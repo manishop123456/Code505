@@ -35,7 +35,10 @@ export default defineConfig(() => {
         '@': path.resolve(__dirname, '.'),
       },
     },
+    // Public demo through Cloudflare quick tunnels (hostnames change on every tunnel start).
+    preview: { allowedHosts: ['.trycloudflare.com'] },
     server: {
+      allowedHosts: ['.trycloudflare.com'],
       // v2 dev server runs on 3001; the backend CORS list only knows port 3000, so API calls go through
       // this same-origin proxy (VITE_API_URL=/api). The backend is not modified.
       proxy: {
