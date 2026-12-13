@@ -80,7 +80,7 @@ export const SortingChamberCard: React.FC<{ history: HistoryItem[]; loading: boo
       </div>
       <div className="relative h-[300px] sm:h-[360px] lg:h-[400px]">
         {!loading && items.length === 0 && (
-          <p className="absolute inset-x-0 top-1/2 -translate-y-1/2 text-center text-sm text-zinc-300 px-6 z-10 pointer-events-none">
+          <p className="absolute inset-x-0 top-3 text-center text-sm text-zinc-200 px-6 z-10 pointer-events-none">
             Nothing sorted yet. Scan an item and confirm it to watch it fall into its bin.
           </p>
         )}
