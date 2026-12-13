@@ -1,5 +1,5 @@
 // App-shell cache. API calls (other origin) are never cached, so numbers always come from the backend.
-const CACHE = 'rechakra-shell-v1';
+const CACHE = 'rechakra-shell-v2';
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['/', '/manifest.webmanifest', '/icon.svg'])));
   self.skipWaiting();
@@ -18,7 +18,7 @@ self.addEventListener('fetch', (e) => {
     return;
   }
   e.respondWith(
-    caches.match(req).then(
+    caches.match(req, { ignoreVary: true }).then(
       (hit) =>
         hit ||
         fetch(req).then((res) => {
@@ -29,5 +29,11 @@ self.addEventListener('fetch', (e) => {
           return res;
         })
     )
+  );
+});
+self.addEventListener('message', (e) => {
+  if (e.data?.type !== 'precache') return;
+  e.waitUntil(
+    caches.open(CACHE).then((c) => Promise.allSettled(e.data.urls.map((u) => c.add(u))))
   );
 });

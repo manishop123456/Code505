@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   BarChart3,
@@ -22,6 +22,7 @@ import {
 import { AnimatePresence, motion } from 'motion/react';
 import { BackendHealth, DashboardSection, UserStationProfile } from '../types';
 import { TourCard } from './TourCard';
+import { useCardTilt } from './useCardTilt';
 
 export interface NavItemConfig {
   id: DashboardSection;
@@ -73,6 +74,8 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
   const [desktopNavOpen, setDesktopNavOpen] = useState(true);
   const [mobileBottomBarOpen, setMobileBottomBarOpen] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const mainRef = useRef<HTMLElement | null>(null);
+  useCardTilt(mainRef);
 
   useEffect(() => {
     if (!mobileMenuOpen) return;
@@ -232,7 +235,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
          ============================================================ */}
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Compact Mobile Header (< lg) */}
-        <header className="lg:hidden sticky top-0 z-30 h-14 px-4 bg-[#07090B]/95 backdrop-blur-md border-b border-white/10 flex items-center justify-between gap-2.5 print:hidden">
+        <header className="rc-safe-top lg:hidden sticky top-0 z-30 px-4 bg-[#07090B]/95 backdrop-blur-md border-b border-white/10 flex items-center justify-between gap-2.5 print:hidden">
           <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
@@ -385,17 +388,18 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
 
         {/* Main Screen Viewport */}
         <main
-          className={`flex-1 px-4 sm:px-6 lg:px-8 pt-6 lg:pb-12 max-w-7xl w-full mx-auto ${
+          ref={mainRef}
+          className={`rc-main flex-1 px-4 sm:px-6 lg:px-8 pt-6 lg:pb-12 max-w-7xl w-full mx-auto ${
             mobileBottomBarOpen ? 'pb-24' : 'pb-16'
           }`}
         >
           <AnimatePresence mode="wait">
             <motion.div
               key={activeSection}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -6 }}
-              transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+              initial={{ opacity: 0, y: 18, scale: 0.99 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
             >
               {offline && (
               <div
@@ -513,7 +517,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
               exit={{ y: '100%' }}
               transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full rounded-t-3xl bg-[#0B0D10] border-t border-white/15 px-5 pt-3 pb-8 max-h-[85vh] overflow-y-auto"
+              className="w-full rounded-t-3xl bg-[#0B0D10] border-t border-white/15 px-5 pt-3 pb-[calc(2rem+env(safe-area-inset-bottom,0px))] max-h-[85vh] overflow-y-auto"
             >
               <div className="w-10 h-1 rounded-full bg-white/20 mx-auto mb-4" />
               <div className="flex items-center justify-between mb-4">

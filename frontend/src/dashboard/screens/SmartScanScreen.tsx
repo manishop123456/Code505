@@ -801,9 +801,15 @@ export const SmartScanScreen: React.FC<SmartScanScreenProps> = ({
                 activeScan.category +
                 String(activeScan.needs_clarification)
               }
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+              initial={{ opacity: 0, y: 24, scale: 0.97, clipPath: 'inset(0 0 100% 0 round 16px)' }}
+              animate={{
+                opacity: 1,
+                y: 0,
+                scale: 1,
+                clipPath: 'inset(0 0 0% 0 round 16px)',
+                transitionEnd: { clipPath: 'none' },
+              }}
+              transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
               className="rounded-2xl border border-white/10 bg-[#0B0D10] p-6 space-y-6"
             >
               {/* Low-Confidence "NOT SURE YET." (Grey Pulsing Orb) OR Distinct Category Identity */}
@@ -853,12 +859,12 @@ export const SmartScanScreen: React.FC<SmartScanScreenProps> = ({
                     backgroundColor: activeTheme?.surfaceTint,
                   }}
                 >
-                  <div className="flex items-start justify-between gap-4">
+                  <div className="flex flex-wrap items-start justify-between gap-4">
                     <div className="flex items-center gap-3.5 min-w-0">
                       <ScannerOrb
                         state="resolved"
                         category={activeScan.category}
-                        size="sm"
+                        size="md"
                       />
                       <div className="space-y-0.5 min-w-0">
                         <p className="text-[11px] font-medium tracking-[0.14em] text-zinc-300">
@@ -871,7 +877,7 @@ export const SmartScanScreen: React.FC<SmartScanScreenProps> = ({
                           {activeScan.category}
                         </p>
                         {activeScan.material_name && (
-                          <p className="text-sm text-white font-medium truncate">
+                          <p className="text-sm text-white font-medium">
                             {activeScan.material_name}
                           </p>
                         )}
@@ -1052,7 +1058,8 @@ export const SmartScanScreen: React.FC<SmartScanScreenProps> = ({
               )}
 
               {/* Prominent CONFIRM & LOG Action + Success Animation */}
-              <div className="space-y-3">
+              <div className="space-y-3 relative">
+                {isLogged && <span aria-hidden="true" className="rc-success-pulse" />}
                 <motion.button
                   type="button"
                   whileTap={{ scale: 0.98 }}

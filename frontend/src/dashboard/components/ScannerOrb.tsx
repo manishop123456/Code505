@@ -1,6 +1,34 @@
-import React from 'react';
+import React, { Component, Suspense, lazy, useState } from 'react';
 import { motion } from 'motion/react';
 import { WasteStreamCategory } from '../types';
+
+const Orb3D = lazy(() => import('./Orb3D'));
+
+function canRender3D(): boolean {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+  if (new URLSearchParams(window.location.search).has('no3d')) return false;
+  try {
+    const gl = document.createElement('canvas').getContext('webgl2');
+    gl?.getExtension('WEBGL_lose_context')?.loseContext();
+    return Boolean(gl);
+  } catch {
+    return false;
+  }
+}
+
+/** If the 3D chunk cannot load (offline) or WebGL fails, the CSS orb is shown instead. */
+class OrbBoundary extends Component<
+  { fallback: React.ReactNode; children: React.ReactNode },
+  { failed: boolean }
+> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    return this.state.failed ? this.props.fallback : this.props.children;
+  }
+}
 
 export type OrbState = 'idle' | 'analyzing' | 'resolved' | 'unsure';
 
@@ -76,6 +104,41 @@ export const ScannerOrb: React.FC<ScannerOrbProps> = ({
   const palette = getOrbPalette(state, category);
   const isUnsure = state === 'unsure';
   const isAnalyzing = state === 'analyzing';
+  // Small orbs stay CSS: one WebGL context per tiny badge is not worth it.
+  const [use3D, setUse3D] = useState(() => size !== 'sm' && canRender3D());
+
+  const cssOrb = (
+        <motion.div
+          className="relative rounded-full overflow-hidden flex items-center justify-center"
+          style={{
+            width: Math.round(px * 0.62),
+            height: Math.round(px * 0.62),
+            background: `radial-gradient(circle at 32% 28%, #ffffff 0%, ${palette.core} 38%, ${palette.mid} 85%, #090b0d 100%)`,
+            boxShadow: `0 0 ${Math.round(px * 0.35)}px ${palette.glow}`,
+          }}
+          animate={
+            isAnalyzing
+              ? { scale: [0.92, 1.08, 0.92], rotate: [0, 180, 360] }
+              : isUnsure
+                ? { scale: [0.92, 1.06, 0.92], opacity: [0.72, 1, 0.72] }
+                : { scale: [0.98, 1.02, 0.98] }
+          }
+          transition={{
+            duration: isAnalyzing ? 1.5 : isUnsure ? 1.7 : 3.4,
+            repeat: Infinity,
+            ease: 'easeInOut',
+          }}
+        >
+          {/* Specular lens highlight */}
+          <div
+            className="absolute top-[14%] left-[18%] rounded-full bg-white/55 blur-[2px]"
+            style={{
+              width: Math.round(px * 0.2),
+              height: Math.round(px * 0.12),
+            }}
+          />
+        </motion.div>
+  );
 
   return (
     <div
@@ -126,37 +189,18 @@ export const ScannerOrb: React.FC<ScannerOrbProps> = ({
           />
         )}
 
-        {/* Luminous orb sphere */}
-        <motion.div
-          className="relative rounded-full overflow-hidden flex items-center justify-center"
-          style={{
-            width: Math.round(px * 0.62),
-            height: Math.round(px * 0.62),
-            background: `radial-gradient(circle at 32% 28%, #ffffff 0%, ${palette.core} 38%, ${palette.mid} 85%, #090b0d 100%)`,
-            boxShadow: `0 0 ${Math.round(px * 0.35)}px ${palette.glow}`,
-          }}
-          animate={
-            isAnalyzing
-              ? { scale: [0.92, 1.08, 0.92], rotate: [0, 180, 360] }
-              : isUnsure
-                ? { scale: [0.92, 1.06, 0.92], opacity: [0.72, 1, 0.72] }
-                : { scale: [0.98, 1.02, 0.98] }
-          }
-          transition={{
-            duration: isAnalyzing ? 1.5 : isUnsure ? 1.7 : 3.4,
-            repeat: Infinity,
-            ease: 'easeInOut',
-          }}
-        >
-          {/* Specular lens highlight */}
-          <div
-            className="absolute top-[14%] left-[18%] rounded-full bg-white/55 blur-[2px]"
-            style={{
-              width: Math.round(px * 0.2),
-              height: Math.round(px * 0.12),
-            }}
-          />
-        </motion.div>
+        {/* Luminous orb sphere: 3D when available, CSS otherwise */}
+        {use3D ? (
+          <OrbBoundary fallback={cssOrb}>
+            <Suspense fallback={cssOrb}>
+              <div className="absolute inset-0">
+                <Orb3D state={state} core={palette.core} onFail={() => setUse3D(false)} />
+              </div>
+            </Suspense>
+          </OrbBoundary>
+        ) : (
+          cssOrb
+        )}
       </div>
 
       {label && (

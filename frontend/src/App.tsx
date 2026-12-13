@@ -6,6 +6,7 @@
 import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { MotionConfig } from 'motion/react';
 const LandingPage = lazy(() => import('./landing/LandingPage'));
+const HomePage = lazy(() => import('./components/HomePage'));
 const DashboardApp = lazy(() =>
   import('./dashboard/DashboardApp').then((m) => ({ default: m.DashboardApp }))
 );
@@ -13,6 +14,7 @@ import { DashboardSection } from './dashboard/types';
 
 type AppRoute =
   | { view: 'landing' }
+  | { view: 'protocol' }
   | { view: 'dashboard'; section: DashboardSection };
 
 const VALID_DASHBOARD_SECTIONS: DashboardSection[] = [
@@ -39,6 +41,7 @@ function parsePathToRoute(pathname: string): AppRoute {
     }
     return { view: 'dashboard', section: 'overview' };
   }
+  if (clean === '/protocol') return { view: 'protocol' };
   return { view: 'landing' };
 }
 
@@ -83,8 +86,10 @@ export function App() {
             onNavigateSection={navigateToDashboard}
             onReturnToLanding={returnToLanding}
           />
-        ) : (
+        ) : route.view === 'protocol' ? (
           <LandingPage onEnterApp={(section = 'overview') => navigateToDashboard(section)} />
+        ) : (
+          <HomePage onEnterApp={(section = 'overview') => navigateToDashboard(section)} />
         )}
       </Suspense>
     </MotionConfig>
