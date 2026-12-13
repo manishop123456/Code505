@@ -15,6 +15,8 @@ import {
 import { motion } from 'motion/react';
 import { AnimatedNumber } from '../../components/AnimatedNumber';
 import { DoomsdayClock } from '../components/DoomsdayClock';
+import { SortingChamberCard } from '../v2/Cards';
+import { Achievements, DailyChallenge, StreakCard, WeeklySummary } from '../v2/Gamify';
 import { CATEGORY_THEME } from '../components/categoryStyles';
 import {
   DashboardSection,
@@ -160,6 +162,8 @@ export const OverviewScreen: React.FC<OverviewScreenProps> = ({
 
   return (
     <div className="space-y-7">
+      <SortingChamberCard history={history} loading={isLoading} />
+
       {/* HERO ACTION ROW: Big "Scan an item" Button + Mini Doomsday Clock */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
         {/* Big Scan CTA Card */}
@@ -192,7 +196,7 @@ export const OverviewScreen: React.FC<OverviewScreenProps> = ({
             <button
               type="button"
               onClick={() => onNavigate('scan')}
-              className="flex-1 sm:flex-initial min-h-[54px] px-7 py-3.5 rounded-xl bg-white text-black text-base font-semibold hover:bg-zinc-200 transition-colors inline-flex items-center justify-center gap-2.5 shadow-[0_0_32px_rgba(111,191,115,0.18)] cursor-pointer"
+              className="rc-mag flex-1 sm:flex-initial min-h-[54px] px-7 py-3.5 rounded-xl bg-white text-black text-base font-semibold hover:bg-zinc-200 transition-colors inline-flex items-center justify-center gap-2.5 shadow-[0_0_32px_rgba(111,191,115,0.18)] cursor-pointer"
             >
               <Camera className="w-5 h-5" />
               Scan an item
@@ -220,6 +224,12 @@ export const OverviewScreen: React.FC<OverviewScreenProps> = ({
           />
         </div>
       </div>
+
+      <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5" aria-label="Daily progress">
+        <DailyChallenge history={history} onScan={() => onNavigate('scan')} />
+        <StreakCard days={profile?.streak_days ?? 0} />
+        <WeeklySummary history={history} />
+      </section>
 
       {/* CORE HOME METRICS: Items sorted today, Diversion rate, CO2 estimate, Rank & Streak */}
       {isLoading ? (

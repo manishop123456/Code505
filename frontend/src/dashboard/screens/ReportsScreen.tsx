@@ -5,7 +5,9 @@ import { GlobalStatisticsResponse } from '../../api/types';
 import { AnimatedNumber } from '../../components/AnimatedNumber';
 import { DoomsdayClock } from '../components/DoomsdayClock';
 import { CATEGORY_THEME } from '../components/categoryStyles';
-import { downloadImpactCard } from '../utils/impactCard';
+import { downloadImpactCard, shareImpactCard } from '../utils/impactCard';
+import { ClockCard } from '../v2/Cards';
+import { Achievements, StreakCard } from '../v2/Gamify';
 import { HistoryItem, UserStationProfile, WasteStreamCategory } from '../types';
 
 interface ReportsScreenProps {
@@ -20,6 +22,16 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
   history,
 }) => {
   const [viewScope, setViewScope] = useState<'ME' | 'EVERYONE'>('ME');
+  const cardData = {
+    diversionRate: profile?.diversion_rate ?? 0,
+    itemsLogged: profile?.items_logged ?? 0,
+    rank: profile?.rank ?? 'ROOKIE',
+    streakDays: profile?.streak_days ?? 0,
+    co2Kg: profile?.co2_saved_estimate_kg ?? 0,
+    organic: profile?.organic_count,
+    recyclable: profile?.recyclable_count,
+    nonRecyclable: profile?.non_recyclable_count,
+  };
   const [categoryFilter, setCategoryFilter] = useState<'ALL' | WasteStreamCategory>(
     'ALL'
   );
@@ -293,19 +305,11 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
           </button>
           <button
             type="button"
-            onClick={() =>
-              downloadImpactCard({
-                diversionRate: profile?.diversion_rate ?? 0,
-                itemsLogged: profile?.items_logged ?? 0,
-                rank: profile?.rank ?? 'ROOKIE',
-                streakDays: profile?.streak_days ?? 0,
-                co2Kg: profile?.co2_saved_estimate_kg ?? 0,
-              })
-            }
+            onClick={() => void shareImpactCard(cardData)}
             className="px-4 py-2.5 rounded-xl border border-white/15 bg-white/[0.04] text-white text-xs sm:text-sm font-medium hover:bg-white/10 transition-colors inline-flex items-center gap-2 cursor-pointer"
           >
             <ImageIcon className="w-4 h-4" />
-            Download my impact
+            Share my impact
           </button>
           <button
             type="button"
@@ -318,6 +322,11 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
         </div>
       </div>
 
+      <ClockCard
+        minutesToMidnight={2 + 13 * Math.max(0, Math.min(1, displayStats.diversionRate))}
+        color={displayStats.diversionRate >= 0.65 ? '#6FBF73' : displayStats.diversionRate >= 0.35 ? '#4FA8D8' : '#D97757'}
+      />
+
       {/* BIG DOOMSDAY CLOCK */}
       <DoomsdayClock
         variant="full"
@@ -325,6 +334,11 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
         diversionRate={displayStats.diversionRate}
         totalClassified={displayStats.confirmedDisposals}
       />
+
+      <section className="grid grid-cols-1 md:grid-cols-2 gap-5 print:hidden">
+        <StreakCard days={profile?.streak_days ?? 0} />
+        <Achievements profile={profile} history={history} />
+      </section>
 
       {/* Category & Period Filters */}
       <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">

@@ -21,6 +21,7 @@ import {
   submitFeedback,
 } from '../../api/client';
 import { ScannerOrb } from '../components/ScannerOrb';
+import { haptic } from '../v2/env';
 import { CATEGORY_THEME } from '../components/categoryStyles';
 import sample1 from '../../assets/samples/sample-1.jpg';
 import sample2 from '../../assets/samples/sample-2.jpg';
@@ -51,6 +52,9 @@ interface SmartScanScreenProps {
   onDisposalLogged: (scan: PredictResponse) => void;
   onFeedbackSubmitted: () => void;
   onOpenAssistantWithScan: (scan: PredictResponse) => void;
+  /** A photo dropped anywhere in the dashboard; scanned once, then consumed. */
+  incomingFile?: File | null;
+  onIncomingFileConsumed?: () => void;
   onClarificationResolved: (
     scanId: string,
     finalCategory: WasteStreamCategory,
@@ -85,6 +89,8 @@ export const SmartScanScreen: React.FC<SmartScanScreenProps> = ({
   onDisposalLogged,
   onFeedbackSubmitted,
   onOpenAssistantWithScan,
+  incomingFile,
+  onIncomingFileConsumed,
   onClarificationResolved,
 }) => {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -274,6 +280,13 @@ export const SmartScanScreen: React.FC<SmartScanScreenProps> = ({
     }
   };
 
+  useEffect(() => {
+    if (!incomingFile) return;
+    onIncomingFileConsumed?.();
+    void handleIncomingFile(incomingFile);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [incomingFile]);
+
   const handleSelectSamplePhoto = async (src: string, label: string, expectedLabel: string) => {
     setErrorMessage(null);
     try {
@@ -352,6 +365,7 @@ export const SmartScanScreen: React.FC<SmartScanScreenProps> = ({
         rule_id: activeScan.rule_id ?? null,
       });
       onDisposalLogged(activeScan);
+      haptic([20, 40, 20]);
       setLogToast(
         `Logged: ${res.item}${res.special_care ? ' (special care)' : ''}. CO2 saved so far: ${res.metrics.co2_saved_kg_estimate.toFixed(2)} kg (estimate).`
       );
@@ -476,6 +490,12 @@ export const SmartScanScreen: React.FC<SmartScanScreenProps> = ({
                   className="w-full h-full object-cover"
                 />
 
+                <motion.div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-8 h-[2px] bg-[#6FBF73] shadow-[0_0_22px_4px_rgba(111,191,115,0.7)]"
+                  animate={{ top: ['12%', '86%', '12%'] }}
+                  transition={{ duration: 2.6, repeat: Infinity, ease: 'easeInOut' }}
+                />
                 <div className="pointer-events-none absolute inset-8 border border-white/25 rounded-xl">
                   <div className="absolute -top-px -left-px w-6 h-6 border-t-2 border-l-2 border-[#6FBF73] rounded-tl-lg" />
                   <div className="absolute -top-px -right-px w-6 h-6 border-t-2 border-r-2 border-[#6FBF73] rounded-tr-lg" />
@@ -504,6 +524,7 @@ export const SmartScanScreen: React.FC<SmartScanScreenProps> = ({
             </div>
           ) : (
             <div
+              data-scan-drop
               onDragEnter={(e) => {
                 e.preventDefault();
                 setIsDragging(true);
@@ -744,11 +765,22 @@ export const SmartScanScreen: React.FC<SmartScanScreenProps> = ({
                             className="w-full h-full object-cover"
                           />
                         )}
-                        <img
+                        <motion.img
+                          key={explainData.heatmap_url}
                           src={explainData.heatmap_url}
                           alt="Grad-CAM attention heatmap"
-                          className="absolute inset-0 w-full h-full object-cover mix-blend-screen transition-opacity"
-                          style={{ opacity: heatmapOpacity / 100 }}
+                          className="absolute inset-0 w-full h-full object-cover mix-blend-screen"
+                          initial={{ opacity: 0, clipPath: 'inset(0 100% 0 0)' }}
+                          animate={{ opacity: heatmapOpacity / 100, clipPath: 'inset(0 0% 0 0)' }}
+                          transition={{ opacity: { duration: 0.3 }, clipPath: { duration: 1.1, ease: [0.16, 1, 0.3, 1] } }}
+                        />
+                        <motion.div
+                          key={`${explainData.heatmap_url}-sweep`}
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-y-0 w-[3px] bg-[#6FBF73] shadow-[0_0_26px_6px_rgba(111,191,115,0.8)]"
+                          initial={{ left: '0%', opacity: 1 }}
+                          animate={{ left: '100%', opacity: 0 }}
+                          transition={{ duration: 1.1, ease: [0.16, 1, 0.3, 1] }}
                         />
                       </div>
                     </div>
@@ -1065,7 +1097,7 @@ export const SmartScanScreen: React.FC<SmartScanScreenProps> = ({
                   whileTap={{ scale: 0.98 }}
                   onClick={() => void handleConfirmAndLog()}
                   disabled={isLogged || isLogging || activeScan.needs_clarification}
-                  className={`w-full min-h-[48px] py-3 px-5 rounded-xl text-sm font-semibold tracking-wide transition-all inline-flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed ${
+                  className={`rc-mag w-full min-h-[48px] py-3 px-5 rounded-xl text-sm font-semibold tracking-wide transition-all inline-flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed ${
                     isLogged
                       ? 'bg-[#6FBF73]/15 border border-[#6FBF73]/50 text-[#6FBF73]'
                       : activeScan.needs_clarification

@@ -23,6 +23,8 @@ import { AnimatePresence, motion } from 'motion/react';
 import { BackendHealth, DashboardSection, UserStationProfile } from '../types';
 import { TourCard } from './TourCard';
 import { useCardTilt } from './useCardTilt';
+import { useMagnetic, useSwipeTabs } from '../v2/interactions';
+import { haptic } from '../v2/env';
 
 export interface NavItemConfig {
   id: DashboardSection;
@@ -76,6 +78,8 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const mainRef = useRef<HTMLElement | null>(null);
   useCardTilt(mainRef);
+  useMagnetic(mainRef);
+  useSwipeTabs(MOBILE_PRIMARY_TABS, activeSection, (id) => onNavigate(id as DashboardSection));
 
   useEffect(() => {
     if (!mobileMenuOpen) return;
@@ -128,6 +132,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
   }, []);
 
   const handleMobileNav = (section: DashboardSection) => {
+    haptic(10);
     onNavigate(section);
     setMobileMenuOpen(false);
   };
@@ -378,7 +383,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
             <button
               type="button"
               onClick={() => onNavigate('scan')}
-              className="px-3.5 py-1.5 rounded-lg bg-white text-black text-xs font-medium hover:bg-zinc-200 transition-colors inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+              className="rc-mag px-3.5 py-1.5 rounded-lg bg-white text-black text-xs font-medium hover:bg-zinc-200 transition-colors inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
             >
               <Camera className="w-3.5 h-3.5" />
               Scan an item

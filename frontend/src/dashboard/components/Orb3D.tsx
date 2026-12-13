@@ -25,16 +25,23 @@ function Orb({ state, core }: { state: OrbState; core: string }) {
   const target = useRef(new Color(core));
   target.current.set(core);
   const m = MOTION[state];
+  const pop = useRef(0);
+  const prev = useRef(state);
+  if (prev.current !== state) {
+    prev.current = state;
+    pop.current = 1; // squash-and-stretch as the orb morphs into the new colour
+  }
 
   useFrame((_, rawDt) => {
     const dt = Math.min(rawDt, 0.05);
     const k = 1 - Math.exp(-dt * 6);
+    pop.current = Math.max(0, pop.current - dt * 2.2);
+    const p = Math.sin(pop.current * Math.PI) * 0.35;
     if (group.current) {
       group.current.rotation.y += dt * m.spin;
       group.current.rotation.x += dt * m.spin * 0.35;
-      group.current.scale.setScalar(
-        group.current.scale.x + (m.scale - group.current.scale.x) * k
-      );
+      const base = group.current.scale.x + (m.scale - group.current.scale.x) * k;
+      group.current.scale.set(base * (1 + p), base * (1 - p * 0.6), base * (1 + p));
     }
     if (mat.current) {
       mat.current.color.lerp(target.current, k);

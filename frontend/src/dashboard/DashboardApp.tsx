@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   getDeviceId,
   getDisposalRules,
@@ -11,6 +11,10 @@ import {
 } from '../api/client';
 import { GlobalStatisticsResponse } from '../api/types';
 import { DashboardShell } from './components/DashboardShell';
+import { CommandPalette, type PaletteAction } from './v2/CommandPalette';
+import { RankUp, rankIndex } from './v2/Gamify';
+import { haptic } from './v2/env';
+import { shareImpactCard } from './utils/impactCard';
 import { AccountScreen } from './screens/AccountScreen';
 import { AssistantScreen } from './screens/AssistantScreen';
 import { FaqScreen } from './screens/FaqScreen';
@@ -28,6 +32,7 @@ import {
   DisposalRule,
   HistoryItem,
   PredictResponse,
+  StationRank,
   UserStationProfile,
   WasteStreamCategory,
 } from './types';
@@ -70,6 +75,10 @@ export const DashboardApp: React.FC<DashboardAppProps> = ({
   onReturnToLanding,
 }) => {
   const deviceId = useMemo(() => getDeviceId(), []);
+  const sectionRef = useRef(section);
+  sectionRef.current = section;
+  const onNavigateRef = useRef(onNavigateSection);
+  onNavigateRef.current = onNavigateSection;
 
   const [health, setHealth] = useState<BackendHealth | null>(null);
   const [isLoadingData, setIsLoadingData] = useState(true);
@@ -88,6 +97,10 @@ export const DashboardApp: React.FC<DashboardAppProps> = ({
   const [chatMessages, setChatMessages] = useState<DashboardChatMessage[]>([]);
 
   const [preferences, setPreferences] = useState<DashboardPreferences>(loadPreferences);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [dropActive, setDropActive] = useState(false);
+  const [pendingFile, setPendingFile] = useState<File | null>(null);
+  const [rankUp, setRankUp] = useState<{ from: StationRank | null; to: StationRank } | null>(null);
 
   const updatePreferences = useCallback((patch: Partial<DashboardPreferences>) => {
     setPreferences((prev) => {
@@ -117,6 +130,63 @@ export const DashboardApp: React.FC<DashboardAppProps> = ({
     if (globalData.status === 'fulfilled') setGlobalStats(globalData.value);
     const allFailed = [me, hist, globalData].every((r) => r.status === 'rejected');
     setOffline(allFailed);
+  }, []);
+
+  // Rank-up: compare /me rank with the last one seen on this device (first visit only records it).
+  useEffect(() => {
+    if (!profile) return;
+    const key = `rc_last_rank_v2:${deviceId}`;
+    let prev: StationRank | null = null;
+    try {
+      prev = window.localStorage.getItem(key) as StationRank | null;
+      window.localStorage.setItem(key, profile.rank);
+    } catch {
+      return;
+    }
+    if (prev && rankIndex(profile.rank) > rankIndex(prev)) setRankUp({ from: prev, to: profile.rank });
+  }, [profile, deviceId]);
+
+  // Ctrl+K / Cmd+K opens the command palette.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setPaletteOpen((o) => !o);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  // Drop a photo anywhere to scan it. The scan screen's own drop zone handles its own drops.
+  useEffect(() => {
+    const hasFiles = (e: DragEvent) => Array.from(e.dataTransfer?.types ?? []).includes('Files');
+    let depth = 0;
+    const enter = (e: DragEvent) => { if (hasFiles(e)) { depth++; setDropActive(true); } };
+    const leave = (e: DragEvent) => { if (hasFiles(e) && --depth <= 0) { depth = 0; setDropActive(false); } };
+    const over = (e: DragEvent) => { if (hasFiles(e)) e.preventDefault(); };
+    const drop = (e: DragEvent) => {
+      depth = 0;
+      setDropActive(false);
+      if (!hasFiles(e)) return;
+      if ((e.target as HTMLElement | null)?.closest?.('[data-scan-drop]')) return; // the scan screen handles its own zone
+      e.preventDefault();
+      const f = Array.from(e.dataTransfer?.files ?? []).find((x) => x.type.startsWith('image/'));
+      if (!f) return;
+      haptic(15);
+      setPendingFile(f);
+      if (sectionRef.current !== 'scan') onNavigateRef.current('scan');
+    };
+    window.addEventListener('dragenter', enter);
+    window.addEventListener('dragleave', leave);
+    window.addEventListener('dragover', over);
+    window.addEventListener('drop', drop, true);
+    return () => {
+      window.removeEventListener('dragenter', enter);
+      window.removeEventListener('dragleave', leave);
+      window.removeEventListener('dragover', over);
+      window.removeEventListener('drop', drop, true);
+    };
   }, []);
 
   // Presenter mode: larger text everywhere (rem-based).
@@ -249,6 +319,37 @@ export const DashboardApp: React.FC<DashboardAppProps> = ({
 
   const diversionRate = profile?.diversion_rate ?? 0;
 
+  const paletteActions: PaletteAction[] = [
+    { id: 'overview', label: 'Home', hint: 'Sorting chamber', run: () => onNavigateSection('overview') },
+    { id: 'scan', label: 'Scan an item', hint: 'Camera or photo', run: () => onNavigateSection('scan') },
+    { id: 'assistant', label: 'Assistant', hint: 'Ask about disposal', run: () => onNavigateSection('assistant') },
+    { id: 'reports', label: 'Impact', hint: 'Clock, streak, badges', run: () => onNavigateSection('reports') },
+    { id: 'history', label: 'History', hint: 'Past scans', run: () => onNavigateSection('history') },
+    { id: 'guide', label: 'Disposal Guide', hint: 'Rules by item', run: () => onNavigateSection('guide') },
+    { id: 'model', label: 'About & Model', hint: 'Accuracy and caveats', run: () => onNavigateSection('model') },
+    { id: 'faq', label: 'FAQs', hint: 'Questions', run: () => onNavigateSection('faq') },
+    { id: 'account', label: 'Account', hint: 'Rank, presenter mode', run: () => onNavigateSection('account') },
+    {
+      id: 'share',
+      label: 'Share my impact card',
+      hint: 'PNG of your numbers',
+      run: () =>
+        void shareImpactCard({
+          diversionRate: profile?.diversion_rate ?? 0,
+          itemsLogged: profile?.items_logged ?? 0,
+          rank: profile?.rank ?? 'ROOKIE',
+          streakDays: profile?.streak_days ?? 0,
+          co2Kg: profile?.co2_saved_estimate_kg ?? 0,
+          organic: profile?.organic_count,
+          recyclable: profile?.recyclable_count,
+          nonRecyclable: profile?.non_recyclable_count,
+        }),
+    },
+    { id: 'presenter', label: preferences.presenterMode ? 'Presenter mode: turn off' : 'Presenter mode: turn on', hint: 'Larger text', run: () => updatePreferences({ presenterMode: !preferences.presenterMode }) },
+    { id: 'protocol', label: 'Doomsday Protocol experience', hint: 'Cinematic landing', run: () => { window.location.href = '/protocol'; } },
+    { id: 'home', label: 'Landing page', hint: 'Back to start', run: () => onReturnToLanding() },
+  ];
+
   return (
     <DashboardShell
       offline={offline}
@@ -279,6 +380,8 @@ export const DashboardApp: React.FC<DashboardAppProps> = ({
           onDisposalLogged={handleDisposalLogged}
           onFeedbackSubmitted={handleFeedbackSubmitted}
           onOpenAssistantWithScan={handleOpenAssistantWithScan}
+          incomingFile={pendingFile}
+          onIncomingFileConsumed={() => setPendingFile(null)}
           onClarificationResolved={handleClarificationResolved}
         />
       )}
@@ -335,6 +438,13 @@ export const DashboardApp: React.FC<DashboardAppProps> = ({
           onUpdatePreferences={updatePreferences}
         />
       )}
+      <CommandPalette open={paletteOpen} actions={paletteActions} onClose={() => setPaletteOpen(false)} />
+      {dropActive && (
+        <div aria-hidden="true" className="fixed inset-0 z-[75] flex items-center justify-center bg-[#6FBF73]/10 backdrop-blur-sm border-4 border-dashed border-[#6FBF73]/70 pointer-events-none">
+          <p className="text-xl font-semibold text-white">Drop a photo to scan it</p>
+        </div>
+      )}
+      {rankUp && <RankUp from={rankUp.from} to={rankUp.to} onClose={() => setRankUp(null)} />}
     </DashboardShell>
   );
 };

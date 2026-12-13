@@ -6,6 +6,7 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
+    cacheDir: process.env.VITE_CACHE_DIR || 'node_modules/.vite',
     build: { chunkSizeWarningLimit: 1000 }, // the 3D scene chunk is lazy-loaded after first paint
     plugins: [
       react(),
@@ -35,6 +36,11 @@ export default defineConfig(() => {
       },
     },
     server: {
+      // v2 dev server runs on 3001; the backend CORS list only knows port 3000, so API calls go through
+      // this same-origin proxy (VITE_API_URL=/api). The backend is not modified.
+      proxy: {
+        '/api': { target: process.env.API_TARGET || 'http://localhost:8000', changeOrigin: true, rewrite: (p: string) => p.replace(/^\/api/, '') },
+      },
       // HMR is disabled in AI Studio via DISABLE_HMR env var.
       // Do not modify—file watching is disabled to prevent flickering during agent edits.
       hmr: process.env.DISABLE_HMR !== 'true',
