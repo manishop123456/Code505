@@ -76,6 +76,16 @@ STARTER_CHIPS = ["Where does a greasy pizza box go?", "How do I dispose of a bat
 log = obs.log
 
 
+def _warn_if_cors_unset():
+    if not config.CORS_ORIGINS:
+        log.warning(
+            "CORS_ORIGINS is not set (defaulting to '*' for local dev) — requests from the deployed frontend will be blocked until CORS_ORIGINS is set."
+        )
+
+
+_warn_if_cors_unset()
+
+
 # ---------- request id, logging, clean errors ----------
 @app.middleware("http")
 async def request_context(request: Request, call_next):

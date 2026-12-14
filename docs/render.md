@@ -31,51 +31,54 @@ You need a `DATABASE_URL` before creating the Blueprint. Do not commit this URL 
    - **Blueprint Name**: `rechakra` (or any name you like)
    - **Branch**: `render-deploy` (or `main` after merging)
    Render automatically reads `render.yaml` from the repo root and lists two services: `rechakra-web` (Static Site) and `rechakra-api` (Web Service, Free Docker).
-4. Fill in the prompted `sync: false` environment variables. Because the final Render URLs are assigned after creation, use temporary placeholders for the URLs first — you will update them in Steps 3 and 4:
-   - **`rechakra-api`**:
-     - `DATABASE_URL`: paste your Neon or Render Postgres `postgresql://...` URL from Step 1.
-     - `GEMINI_API_KEY`: paste your Google Gemini API key (or leave empty to use the built-in offline assistant).
-     - `ADMIN_TOKEN`: paste a random secret string to protect `GET /admin/feedback/export` (or leave empty to keep that endpoint disabled).
-     - `CORS_ORIGINS`: temporarily enter `http://localhost:3000` (updated in Step 4).
-     *(Non-secret defaults `GEMINI_MODEL=gemini-3.5-flash-lite`, `LLM_PROVIDER=gemini`, and `EXPLAIN_ENABLED=false` are already set in `render.yaml`.)*
-   - **`rechakra-web`**:
-     - `VITE_API_URL`: temporarily enter `http://localhost:8000` (updated in Step 4).
-     - `VITE_SITE_URL`: temporarily enter `http://localhost:3000` (updated in Step 4).
+4. **Required manual env vars (`sync: false`):** Render Blueprint does **not** auto-fill `sync: false` environment variables — you must type them in manually per service before the first deploy (and verify them in each service's **Environment** tab). Because final Render URLs are assigned after creation, enter temporary placeholders for the URLs first and replace them in Steps 3 and 4:
+   - **`rechakra-api` — Required manual env vars:**
+     - [ ] `DATABASE_URL` *(required)* — Neon or Render Postgres `postgresql://...` connection string from Step 1.
+     - [ ] `CORS_ORIGINS` *(required before frontend calls work)* — temporarily enter `http://localhost:3000`; update to your `rechakra-web` URL in Step 4. If unset, the API logs a startup warning and requests from the deployed frontend will be blocked.
+     - [ ] `GEMINI_API_KEY` *(optional)* — Google Gemini API key (leave empty to use the built-in offline assistant).
+     - [ ] `ADMIN_TOKEN` *(optional)* — random secret string protecting `GET /admin/feedback/export` (leave empty to disable that endpoint).
+     *(Non-secret defaults `GEMINI_MODEL=gemini-3.5-flash-lite`, `LLM_PROVIDER=gemini`, and `EXPLAIN_ENABLED=false` are already filled by `render.yaml`.)*
+   - **`rechakra-web` — Required manual env vars:**
+     - [ ] `VITE_API_URL` *(required — production builds fail loudly if unset or empty)* — temporarily enter `http://localhost:8000`; update to your `rechakra-api` URL in Step 4.
+     - [ ] `VITE_SITE_URL` *(required for QR/share links)* — temporarily enter `http://localhost:3000`; update to your `rechakra-web` URL in Step 4.
+   > **Important for `rechakra-web`:** After adding or changing `VITE_API_URL` or `VITE_SITE_URL` in Render's **Environment** tab, you must trigger a **rebuild** (**Manual Deploy** -> **Clear build cache & deploy**), not just a restart — Vite bakes `VITE_*` values into the static bundle at build time.
 5. Click **Apply** to create both services.
 
 ---
 
 ## Step 3: Deploy the API first and copy its URL
 
-1. In the Render Dashboard, open **`rechakra-api`** and watch the **Logs** tab.
+1. In the Render Dashboard, open **`rechakra-api`** and check its **Environment** tab before/during the first deploy to confirm the **Required manual env vars** checklist (`DATABASE_URL`, `CORS_ORIGINS`, `GEMINI_API_KEY`, `ADMIN_TOKEN`) is filled as intended.
+2. Watch the **Logs** tab on **`rechakra-api`**:
    - The first Docker build installs CPU-only PyTorch and takes roughly **5–10 minutes**.
    - On startup, the container runs `python -m alembic upgrade head` against your Postgres database, loads `model/exported/model.torchscript.pt`, and starts 1 Uvicorn worker listening on `$PORT`.
-2. Wait until the deploy shows **Live** (green) and `/health` passes.
-3. Copy the **`rechakra-api`** URL shown near the top-left of the service page (e.g. `https://rechakra-api.onrender.com`) — **no trailing slash**.
+3. Wait until the deploy shows **Live** (green) and `/health` passes.
+4. Copy the **`rechakra-api`** URL shown near the top-left of the service page (e.g. `https://rechakra-api.onrender.com`) — **no trailing slash**.
 
 ---
 
 ## Step 4: Wire `VITE_API_URL`, `VITE_SITE_URL`, and `CORS_ORIGINS`
 
 1. In the Render Dashboard, open **`rechakra-web`** and copy its public URL from the top-left (e.g. `https://rechakra-web.onrender.com`) — **no trailing slash**.
-2. Go back to **`rechakra-api`** -> **Environment**:
+2. Go back to **`rechakra-api`** -> **Environment** and confirm the backend checklist:
    - Edit **`CORS_ORIGINS`** and set it to your static site URL:
      ```
      https://rechakra-web.onrender.com
      ```
      *(If you also want local frontend dev to hit the hosted API, use a comma-separated list: `https://rechakra-web.onrender.com,http://localhost:3000`.)*
+   - Verify `DATABASE_URL` (and optional `GEMINI_API_KEY`, `ADMIN_TOKEN`) are present.
    - Click **Save Changes** (or **Save, rebuild, and deploy**). Render restarts `rechakra-api` with the updated CORS origin.
-3. Open **`rechakra-web`** -> **Environment**:
-   - Edit **`VITE_API_URL`** and set it to your API URL from Step 3:
+3. Open **`rechakra-web`** -> **Environment** and complete its **Required manual env vars** checklist:
+   - [ ] **`VITE_API_URL`** — set to your API URL from Step 3 (no trailing slash):
      ```
      https://rechakra-api.onrender.com
      ```
-   - Edit **`VITE_SITE_URL`** and set it to your static site URL:
+   - [ ] **`VITE_SITE_URL`** — set to your static site URL:
      ```
      https://rechakra-web.onrender.com
      ```
    - Click **Save Changes**.
-4. **Rebuild `rechakra-web`:** Because Vite bakes `VITE_*` variables into static JavaScript at build time, click **Manual Deploy** -> **Clear build cache & deploy** on `rechakra-web` after saving those variables.
+4. **Rebuild `rechakra-web` (required):** A restart alone does not update a Vite static site — Vite bakes `VITE_*` variables into the static JavaScript bundle at build time, and `npm run build` fails loudly if `VITE_API_URL` is empty. Click **Manual Deploy** -> **Clear build cache & deploy** on `rechakra-web` after saving those variables.
 
 ---
 

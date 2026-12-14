@@ -2,9 +2,16 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import fs from 'fs';
 import path from 'path';
-import {defineConfig} from 'vite';
+import {defineConfig, loadEnv} from 'vite';
 
-export default defineConfig(() => {
+export default defineConfig(({command, mode}) => {
+  const env = loadEnv(mode, __dirname, 'VITE_');
+  const apiUrl = (process.env.VITE_API_URL ?? env.VITE_API_URL ?? '').trim();
+  if (command === 'build' && mode === 'production' && !apiUrl) {
+    throw new Error(
+      "VITE_API_URL is not set — add it in Render's rechakra-web Environment tab before deploying."
+    );
+  }
   return {
     cacheDir: process.env.VITE_CACHE_DIR || 'node_modules/.vite',
     build: { chunkSizeWarningLimit: 1000 }, // the 3D scene chunk is lazy-loaded after first paint

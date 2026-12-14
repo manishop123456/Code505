@@ -3,9 +3,16 @@
  * (default http://localhost:8000). See docs/api.md in the repo root.
  */
 const env = import.meta.env as Record<string, string | undefined>;
+const rawApiUrl = env.VITE_API_URL?.trim();
+
+if (import.meta.env.PROD && !rawApiUrl) {
+  throw new Error(
+    "VITE_API_URL is not set — add it in Render's rechakra-web Environment tab before deploying."
+  );
+}
 
 export const API_BASE_URL: string = (
-  env.VITE_API_URL || 'http://localhost:8000'
+  rawApiUrl || 'http://localhost:8000'
 ).replace(/\/+$/, '');
 
 const DEVICE_ID_STORAGE_KEY = 'code505_device_id_v1';

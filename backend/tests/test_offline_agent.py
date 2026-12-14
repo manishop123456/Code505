@@ -296,6 +296,15 @@ def test_explain_enabled_flag_disables_gradcam_init(monkeypatch):
     assert main._init_gradcam() is None
 
 
+def test_cors_unset_logs_startup_warning(monkeypatch):
+    from app import config, main
+    seen = []
+    monkeypatch.setattr(config, "CORS_ORIGINS", [])
+    monkeypatch.setattr(main.log, "warning", lambda msg, *a, **k: seen.append(msg))
+    main._warn_if_cors_unset()
+    assert len(seen) == 1 and "CORS_ORIGINS" in seen[0] and "blocked" in seen[0]
+
+
 # ---- B5: Gemini extras (no network: fake provider) ----
 def test_parse_describe_tolerates_fences_and_junk():
     assert agent.parse_describe('```json\n{"item_name": "pet bottle", "reuse_idea": "Reuse as a planter."}\n```') == {"item_name": "pet bottle", "reuse_idea": "Reuse as a planter."}
