@@ -10,7 +10,7 @@ from slowapi.errors import RateLimitExceeded
 from slowapi.util import get_remote_address
 from sqlalchemy import func, select
 from starlette.exceptions import HTTPException as StarletteHTTPException
-from . import agent, clarify, config, db as dbm, explain, metrics, obs, rules, store
+from . import agent, clarify, config, db as dbm, metrics, obs, rules, store
 from .classifier import Classifier
 from .models import ChatMessage, ChatSession, Feedback, Scan, User
 
@@ -60,7 +60,16 @@ def _limit_key(request: Request) -> str:
 limiter = Limiter(key_func=_limit_key, enabled=config.RATE_LIMIT_ENABLED)
 app.state.limiter = limiter
 clf = Classifier()
-gradcam = explain.GradCam() if not clf.is_dummy else None  # heatmaps only make sense for the real model
+
+
+def _init_gradcam():
+    if not config.EXPLAIN_ENABLED or clf.is_dummy:
+        return None
+    from . import explain
+    return explain.GradCam()
+
+
+gradcam = _init_gradcam()  # heatmaps only make sense for the real model and when EXPLAIN_ENABLED=true
 provider = agent.get_provider()
 MODEL_VERSION = "dummy" if clf.is_dummy else f"{clf.name}@{hashlib.sha256(config.MODEL_PATH.read_bytes()).hexdigest()[:8]}"
 STARTER_CHIPS = ["Where does a greasy pizza box go?", "How do I dispose of a battery?", "Show my impact stats"]
@@ -268,7 +277,7 @@ def feedback(body: FeedbackIn, db=Depends(dbm.get_db), user: User = Depends(curr
     404: ex(ERR, "Unknown scan or image pruned"), 503: ex(ERR, "Explanations unavailable (see /health explain_enabled)")})
 def explain_scan(scan_id: str, db=Depends(dbm.get_db)):
     if gradcam is None or not gradcam.enabled:
-        raise HTTPException(503, "Explanations are unavailable (dummy model or Grad-CAM could not load).")
+        raise HTTPException(503, "Explanations are unavailable (disabled, dummy model, or Grad-CAM could not load).")
     scan = _get_scan(db, scan_id)
     data = store.load(scan) if scan else None
     if data is None: raise HTTPException(404, "Unknown scan_id or its image is no longer stored; scan the item again.")

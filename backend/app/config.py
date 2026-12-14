@@ -30,6 +30,7 @@ class Settings(BaseSettings):
     rate_predict: str = "30/minute"
     rate_chat: str = "60/minute"
     rate_limit_enabled: bool = True
+    explain_enabled: bool = True                                # set false on 512 MB hosts (skips loading the Grad-CAM model)
     include_seed_in_metrics: bool = False                       # dev only: show is_seed rows in /metrics and /stats/global
     log_level: str = "INFO"
 
@@ -57,5 +58,6 @@ ADMIN_TOKEN = S.admin_token
 MAX_UPLOAD_BYTES, MAX_IMAGES = S.max_upload_bytes, S.max_images
 IMAGE_DIR, FEEDBACK_DIR = S.image_dir, S.feedback_dir
 RATE_PREDICT, RATE_CHAT, RATE_LIMIT_ENABLED = S.rate_predict, S.rate_chat, S.rate_limit_enabled
+EXPLAIN_ENABLED = S.explain_enabled
 INCLUDE_SEED = S.include_seed_in_metrics
 CLASSES = ["ORGANIC", "RECYCLABLE", "NON_RECYCLABLE"]

@@ -289,6 +289,13 @@ def test_explain_disabled_path_returns_json_error(monkeypatch):
     assert r.status_code == 503 and "detail" in r.json() and client.get("/health").json()["explain_enabled"] is False
 
 
+def test_explain_enabled_flag_disables_gradcam_init(monkeypatch):
+    from app import config, main
+    assert config.Settings(explain_enabled=False).explain_enabled is False
+    monkeypatch.setattr(config, "EXPLAIN_ENABLED", False)
+    assert main._init_gradcam() is None
+
+
 # ---- B5: Gemini extras (no network: fake provider) ----
 def test_parse_describe_tolerates_fences_and_junk():
     assert agent.parse_describe('```json\n{"item_name": "pet bottle", "reuse_idea": "Reuse as a planter."}\n```') == {"item_name": "pet bottle", "reuse_idea": "Reuse as a planter."}
